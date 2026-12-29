@@ -1,0 +1,74 @@
+.film {
+  position: absolute;
+  inset: 0;
+  z-index: 6; /* phủ cả hàng nút phía trên và khung xem ảnh */
+  overflow: hidden;
+  background: #000;
+  container-type: size;
+}
+
+.film iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* Khung gần 16:9: nới video ra một chút cho kín, không còn viền đen. Khung lệch
+   nhiều (iPad, điện thoại) thì không nới vì sẽ cắt mất nút của trình phát. */
+@container (min-aspect-ratio: 16 / 10) and (max-aspect-ratio: 2 / 1) {
+  .film iframe {
+    width: max(100cqw, 100cqh * 16 / 9);
+    height: max(100cqh, 100cqw * 9 / 16);
+  }
+}
+
+/* Đặt dưới hàng tên video và nút loa, phụ đề, cài đặt của YouTube */
+.state,
+.close {
+  position: absolute;
+  top: 72px;
+}
+
+.state {
+  left: 24px;
+  padding: 5px 12px;
+  border: 1px solid rgba(243, 211, 195, 0.5);
+  border-radius: 20px;
+  background: rgba(16, 34, 46, 0.85);
+  color: var(--copper-light);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.close {
+  right: 24px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(16, 34, 46, 0.7);
+}
+
+.close:hover {
+  background: var(--base);
+}
+
+@media (max-width: 900px) {
+  .film {
+    position: fixed;
+  }
+
+  .state {
+    left: 12px;
+  }
+
+  .close {
+    right: 12px;
+  }
+}

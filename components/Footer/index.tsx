@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Box, Text, Title, Stack } from "@mantine/core";
+import { usePathname } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
 import classes from "./Footer.module.css";
 
@@ -12,6 +13,7 @@ interface DecodedToken {
 }
 
 export default function Footer() {
+  const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isSuperUser, setIsSuperUser] = useState(false);
 
@@ -36,6 +38,9 @@ export default function Footer() {
   } else if (isSuperUser) {
     maxWidth = "1400px";
   }
+
+  // Các trang toàn màn hình không hiển thị Footer
+  if (pathname === "/" || pathname === "/model-control" || pathname === "/reset-password") return null;
 
   return (
     <footer className={classes.footer}>

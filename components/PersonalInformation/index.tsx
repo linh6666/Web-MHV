@@ -83,7 +83,7 @@ function ProfilePageContent() {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         if (typeof window !== "undefined") {
-          window.location.href = "/";
+          window.location.href = "/dang-nhap";
         }
       })
       .finally(() => setLoading(false));
@@ -103,7 +103,7 @@ function ProfilePageContent() {
         <Text c="red" ta="center" mb="md">
           Không lấy được thông tin người dùng hoặc phiên đăng nhập đã hết hạn.
         </Text>
-        <Button onClick={() => (window.location.href = "/")} color="blue">
+        <Button onClick={() => (window.location.href = "/dang-nhap")} color="blue">
           Quay lại trang đăng nhập
         </Button>
       </Container>

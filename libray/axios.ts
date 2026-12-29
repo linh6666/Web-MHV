@@ -12,7 +12,7 @@ const handleAuthLogout = () => {
       console.error("Error disconnecting socket:", e);
     }
     if (window.location.pathname !== "/" && window.location.pathname !== "/dang-nhap") {
-      window.location.href = "/";
+      window.location.href = "/dang-nhap";
     }
   }
 };

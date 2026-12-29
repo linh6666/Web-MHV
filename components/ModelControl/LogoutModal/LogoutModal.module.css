@@ -1,0 +1,36 @@
+/* Modal nằm ngoài .screen (portal) nên không dùng được biến màu của trang */
+.content,
+.header {
+  background: #f7f7f5;
+  color: #10222e;
+}
+
+.header {
+  min-height: 0;
+  padding: 28px 28px 6px;
+}
+
+.title {
+  color: #1d3848;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.body {
+  padding: 0 28px 28px;
+}
+
+.question {
+  margin: 0;
+  color: #4d606c;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}

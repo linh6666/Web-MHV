@@ -1,0 +1,132 @@
+/* ===== Bản đồ ===== */
+.shapes :global([data-name]) {
+  fill-opacity: 0.88;
+  stroke: rgba(16, 34, 46, 0.75);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 1;
+}
+
+.shapes :global([data-name]):hover {
+  stroke: #fff;
+  stroke-width: 2px;
+}
+
+/* Đang chọn một nhóm: làm dịu nền để phần đang sáng nổi lên */
+.map img {
+  transition: filter 0.3s;
+}
+
+.map[data-selected] img {
+  filter: saturate(0.35) brightness(0.6);
+}
+
+.map[data-selected] .shapes :global([data-name]) {
+  fill-opacity: 1;
+  stroke: #fff;
+}
+
+.label {
+  position: absolute;
+  width: max-content;
+  max-width: 150px;
+  padding: 2px 6px;
+  background: rgba(16, 34, 46, 0.92);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .label {
+    max-width: 90px;
+    padding: 1px 4px;
+    font-size: 9px;
+  }
+}
+
+/* ===== Danh sách ===== */
+.eyebrow {
+  margin-top: 0;
+  scroll-margin-top: 12px;
+}
+
+.thumb {
+  flex: none;
+  width: 70px;
+  height: 48px;
+  overflow: hidden;
+  background: var(--base-dark);
+  container-type: size;
+}
+
+.thumb > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.item.item {
+  min-height: 46px;
+}
+
+.item:hover {
+  border-color: var(--copper-light);
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* ===== Chi tiết ===== */
+.about.about {
+  max-width: 460px;
+  padding-top: 20px;
+  overflow-y: auto;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.6;
+  scrollbar-width: none; /* ẩn thanh cuộn, vẫn lướt được */
+}
+
+.about::-webkit-scrollbar {
+  display: none;
+}
+
+/* Bản đồ nhỏ: viền dày cùng màu để hạng mục bé vẫn thấy được */
+.minimap.minimap :global([data-name]) {
+  fill: #ffb52e;
+  stroke: #ffb52e;
+  stroke-width: 3px;
+}
+
+.expand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--base-dark);
+  color: #fff;
+}
+
+@media (max-width: 1440px) {
+  .about.about {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .about.about {
+    max-width: none;
+    padding-top: 0;
+  }
+}

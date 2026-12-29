@@ -227,186 +227,13 @@ import {
 import NextImage from "next/image";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
+import { FOLDERS } from "./folders";
 import style from "./listimage.module.css";
 
 /* ===================== DATA ===================== */
  interface ListImageProps {
   project_id: string | null;
  }
-const FOLDERS: Record<string, string[]> = {
-  "BOUTIQUE VILLAS": [
-    "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (1).jpg",
-    "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (2).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (3).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (4).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (5).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (6).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (7).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (8).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (9).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (10).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (11).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (12).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (13).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (14).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (15).jpg",
-    "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (16).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (17).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (18).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (19).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (20).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (21).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (22).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (23).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (24).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (25).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (26).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (27).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (28).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (29).jpg",
-    "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (30).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (31).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (32).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (33).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (34).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (35).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (36).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (37).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (38).jpg",
-     "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (39).jpg",
-      "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (40).jpg",
-       "/BOUTIQUE VILLAS/BOUTIQUE VILLAS (41).jpg",
-     
-    
-    
-  ],
-  EMPIRE: [
-    "/EMPIRE/EMPIRE_001.jpg",
-    "/EMPIRE/EMPIRE_002.jpg",
-    "/EMPIRE/EMPIRE_003.jpg",
-    "/EMPIRE/EMPIRE_004.jpg",
-    "/EMPIRE/EMPIRE_005.jpg",
-    "/EMPIRE/EMPIRE_006.jpg",
-    "/EMPIRE/EMPIRE_007.jpg",
-    "/EMPIRE/EMPIRE_008.jpg",
-    "/EMPIRE/EMPIRE_009.jpg",
-    "/EMPIRE/EMPIRE_010.jpg",
-    "/EMPIRE/EMPIRE_011.jpg",
-    "/EMPIRE/EMPIRE_012.jpg",
-   
-  ],
-  "SUNSHINE CITY": [
-    "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (1).jpg",
-     "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (2).jpg",
-      "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (3).jpg",
-       "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (4).jpg",
-        "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (5).jpg",
-         "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (6).jpg",
-          "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (7).jpg",
-           "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (8).jpg",
-            "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (9).jpg",
-             "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (10).jpg",
-              "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (11).jpg",
-               "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (12).jpg",
-                "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (13).jpg",
-                 "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (14).jpg",
-                  "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (15).jpg",
-                   "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (16).jpg",
-                        "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (17).jpg",
-        "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (18).jpg",
-         "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (19).jpg",
-          "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (20).jpg",
-           "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (21).jpg",
-            "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (22).jpg",
-             "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (23).jpg",
-              "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (24).jpg",
-               "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (25).jpg",
-                "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (26).jpg",
-                 "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (27).jpg",
-                  "/SUNSHINE CITY/CAO TANG/SUNSHINE CITY CT (28).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (1).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (2).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (3).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (4).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (5).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (6).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (7).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (8).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (9).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (10).jpg",
-                   "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (11).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (12).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (13).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (14).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (15).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (16).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (17).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (18).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (19).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (20).jpg",
-                   "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (21).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (22).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (23).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (24).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (25).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (26).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (27).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (28).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (29).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (30).jpg",
-                        "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (31).jpg",
-                   "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (32).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (33).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (34).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (35).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (36).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (37).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (38).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (39).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (40).jpg",
-                  "/SUNSHINE CITY/THAP TANG/SUNSHINE CITY (41).jpg",
-
-                  
-                  
-
-                
-
-                
-   
-  ],
-   "SUNSHINE INTERNATIONAL SCHOOL": [
-    "/SUNSHINE INTERNATIONAL SCHOOL/241209 -TuyenCQSHTruonghoc-GolfVillas-01.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/241209 -TuyenCQSHTruonghoc-GolfVillas-02.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/241209 -TuyenCQSHTruonghoc-GolfVillas-03.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/241209 -TuyenCQSHTruonghoc-GolfVillas-04.jpg",
-  
-    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-02.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-03.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-04.jpg",
-    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-05.png",
-    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-06 2.png",
-      "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-07 2.png",
-        "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-08 2.png",
-          "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-09.jpg",
-            "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-10.jpg",
-                "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-11.jpg",
-                "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-12.jpg",
-                   "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-13.jpg",
-                    "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-14.jpg",
-                         "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-15.jpg",
-                           "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-16.jpg",
-                              "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-17.jpg",
-                                 "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-18 2.png",
-                                  "/SUNSHINE INTERNATIONAL SCHOOL/250105_S SCHOOL-19.jpg",
-
-
-
-
-
-   
-   
-  ],
-};
 
 /* ===================== COMPONENT ===================== */
 
@@ -453,7 +280,7 @@ export default function GalleryByFolder({ project_id }: ListImageProps) {
 
         <Group gap="xs" mt="xl" justify="flex-end">
           <Button
-            onClick={() => router.push(`/tuong-tac/Ciputra?id=${project_id}`)}
+            onClick={() => router.push("/model-control")}
             variant="filled"
             className={style.backBtn}
           >

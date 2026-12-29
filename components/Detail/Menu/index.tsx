@@ -226,7 +226,7 @@ export default function Menu({
 
   const handleBack = () => {
     if (!project_id) return;
-    router.push(`/tuong-tac/Ciputra/Du-an-tieu-bieu?id=${project_id}`);
+    router.push("/model-control?view=du-an-tieu-bieu");
   };
 
   const handleClickOn = async () => {

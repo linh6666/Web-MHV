@@ -1,0 +1,616 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Montserrat } from "next/font/google";
+import { jwtDecode } from "jwt-decode";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconLogout,
+  IconMaximize,
+  IconMinimize,
+  IconPlayerPlayFilled,
+  IconPower,
+  IconSunHigh,
+  IconUser,
+} from "@tabler/icons-react";
+import { getListProjectControl } from "../../api/apigetlistProjectControl";
+import { createON } from "../../api/apiON";
+import { createOFF } from "../../api/apiOFF";
+import { NotificationExtension } from "../../extension/NotificationExtension";
+import { FOLDERS } from "../ListImage/folders";
+import FilterMenu from "../Control/Menu/FilterMenu";
+import { HOTSPOTS, PERSPECTIVE_IMAGE } from "./data/hotspots";
+import AmenityList from "./AmenityList";
+import Film from "./Film";
+import Gallery from "./Gallery";
+import Guide from "./Guide";
+import LightEffects from "./LightEffects";
+import LightModes from "./LightModes";
+import LoginModal from "./LoginModal";
+import LogoutModal from "./LogoutModal";
+import Mappings from "./Mappings";
+import ProjectList from "./ProjectList";
+import SideList from "./SideList";
+import type { Project } from "./data/projectData";
+import { useAccount } from "./data/useAccount";
+import { useAmenities } from "./data/useAmenities";
+import { LIGHT_EFFECTS, LIGHT_MODES, sendFilmEffect } from "./data/lightCommands";
+import { useLightCommands } from "./data/useLightCommands";
+import { useMappings } from "./data/useMappings";
+import { useProjectTree } from "./data/useProjectTree";
+import styles from "./ModelControl.module.css";
+
+// Chứa bản vẽ mặt bằng khá nặng nên chỉ tải khi mở tới
+const FeaturedProjects = dynamic(() => import("./FeaturedProjects"), { ssr: false });
+const Amenities = dynamic(() => import("./Amenities"), { ssr: false });
+
+const display = Montserrat({
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600"],
+});
+
+const PROJECT_NAME = "MHV CIPUTRA";
+const BASE_PATH = "/tuong-tac/Ciputra";
+
+const HOME_PATH = "/model-control";
+const PROJECTS_VIEW = "du-an-tieu-bieu";
+const AMENITIES_VIEW = "tien-ich";
+const EFFECTS_VIEW = "hieu-ung-anh-sang";
+const MAPPING_VIEW = "mapping";
+const GALLERY_VIEW = "thu-vien-anh";
+const GUIDE_VIEW = "huong-dan-su-dung";
+const MODES_VIEW = "che-do-chieu-sang";
+
+type Panel = "filter";
+
+interface MenuItem {
+  label: string;
+  panel?: Panel;
+  /** Màn hình con hiển thị ngay trong trang này (?view=...) */
+  view?: string;
+  /** Màn hình vẫn xem được khi chưa kết nối mô hình */
+  offline?: boolean;
+  /** Mở phim dự án thay vì chuyển màn hình */
+  film?: boolean;
+  /** Bật, tắt toàn bộ đèn mô hình */
+  power?: "on" | "off";
+  /** Chỉ đăng nhập, xong thì ở nguyên màn hình đang xem */
+  loginOnly?: boolean;
+}
+
+const MENU: MenuItem[] = [
+  { label: "Giới thiệu dự án" },
+  { label: "Dự án tiêu biểu", view: PROJECTS_VIEW },
+  { label: "Tiện ích tiêu biểu", view: AMENITIES_VIEW },
+  { label: "Hiệu ứng ánh sáng", view: EFFECTS_VIEW },
+  { label: "Mapping", view: MAPPING_VIEW },
+  { label: "Thư viện ảnh", view: GALLERY_VIEW },
+  { label: "Hướng dẫn sử dụng", view: GUIDE_VIEW, offline: true },
+  { label: "Bộ lọc sản phẩm", panel: "filter" },
+  { label: "Chế độ chiếu sáng", view: MODES_VIEW },
+];
+
+const FILM_ITEM: MenuItem = { label: "Xem phim dự án", film: true };
+const LOGIN_ITEM: MenuItem = { label: "Quản trị", loginOnly: true };
+const ON_ITEM: MenuItem = { label: "Bật đèn mô hình", power: "on" };
+const OFF_ITEM: MenuItem = { label: "Tắt đèn mô hình", power: "off" };
+
+const STATS = [
+  { value: "1:1000", label: "Tỷ lệ mô hình" },
+  { value: String(HOTSPOTS.length).padStart(2, "0"), label: "Công trình tiêu biểu" },
+  { value: "05", label: "Hiệu ứng ánh sáng" },
+];
+
+const getValidToken = (): string | null => {
+  const token = localStorage.getItem("access_token");
+  if (!token) return null;
+  try {
+    const { exp } = jwtDecode<{ exp?: number }>(token);
+    return exp && exp * 1000 < Date.now() ? null : token;
+  } catch {
+    return null;
+  }
+};
+
+const fetchProjectId = async (token: string): Promise<string | null> => {
+  try {
+    const { data } = await getListProjectControl({ token, skip: 0, limit: 20 });
+    const project = data.find(
+      (item: { id: string; name: string }) => item.name === PROJECT_NAME
+    );
+    return project?.id ?? null;
+  } catch (error) {
+    console.error("Lỗi khi tải dự án:", error);
+    return null;
+  }
+};
+
+export default function ModelControl() {
+  const router = useRouter();
+  const view = useSearchParams().get("view");
+  /** Màn hình con đang mở; không có thì là trang giới thiệu */
+  const viewItem = MENU.find((item) => item.view && item.view === view);
+  const showProjects = viewItem?.view === PROJECTS_VIEW;
+  const showAmenities = viewItem?.view === AMENITIES_VIEW;
+  const showEffects = viewItem?.view === EFFECTS_VIEW;
+  const showMappings = viewItem?.view === MAPPING_VIEW;
+  const showGallery = viewItem?.view === GALLERY_VIEW;
+  const showGuide = viewItem?.view === GUIDE_VIEW;
+  const showModes = viewItem?.view === MODES_VIEW;
+  const { name: accountName, load: loadAccount } = useAccount();
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(true);
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const tree = useProjectTree(projectId);
+  const { reset: resetTree } = tree;
+  const amenities = useAmenities(projectId, showAmenities);
+  const effects = useLightCommands(LIGHT_EFFECTS, { projectId, enabled: showEffects });
+  const modes = useLightCommands(LIGHT_MODES, { projectId, enabled: showModes, toggle: true });
+  const commandRunning = Boolean(effects.active || modes.active);
+  const mappings = useMappings(projectId, showMappings);
+  /** Thư mục ảnh đang mở trong thư viện */
+  const [folder, setFolder] = useState<string | null>(null);
+  /** Đang mở tài liệu trong phần hướng dẫn */
+  const [reading, setReading] = useState(false);
+  /** Phim dự án đang mở; "lit" là đèn đã chạy theo phim */
+  const [film, setFilm] = useState<"open" | "lit" | null>(null);
+  /** Đổi mỗi lần mở, đóng phim để bỏ qua kết quả của lần mở trước */
+  const filmRun = useRef(0);
+  const filmButton = useRef<HTMLButtonElement>(null);
+  /** Lần tải mã dự án lúc mở trang, để phim đợi được nếu chưa tải xong */
+  const connection = useRef<Promise<string | null> | null>(null);
+  const closeFilm = useCallback(() => {
+    filmRun.current += 1;
+    setFilm(null);
+  }, []);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  /** Mục menu đang chờ đăng nhập; khác null thì hiện modal đăng nhập */
+  const [pendingItem, setPendingItem] = useState<MenuItem | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [power, setPower] = useState<"on" | "off" | null>(null);
+  const [sending, setSending] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    // API dự án bắt buộc có token. Không có token thì vẫn hiển thị màn hình,
+    // nhưng không gọi API để tránh bị chuyển về trang đăng nhập (lỗi 401).
+    const token = getValidToken();
+    if (!token) {
+      setConnecting(false);
+      return;
+    }
+
+    loadAccount();
+    connection.current = fetchProjectId(token);
+    connection.current.then((id) => {
+      setProjectId(id);
+      setConnecting(false);
+    });
+  }, [loadAccount]);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // Hiệu ứng, chế độ chiếu sáng thay cho lệnh bật/tắt toàn bộ đèn trước đó
+  useEffect(() => {
+    if (commandRunning) setPower(null);
+  }, [commandRunning]);
+
+  // Mở thẳng bằng đường dẫn khi chưa đăng nhập thì hỏi đăng nhập trước
+  useEffect(() => {
+    if (!showProjects) resetTree();
+    if (!showGallery) setFolder(null);
+    if (!showGuide) setReading(false);
+    if (viewItem && !getValidToken()) setPendingItem(viewItem);
+  }, [showProjects, showGallery, showGuide, viewItem, resetTree]);
+
+  const requireProject = (id = projectId): string | null => {
+    if (!id) {
+      NotificationExtension.Fails("Chưa kết nối với mô hình nên chưa dùng được chức năng này.");
+    }
+    return id;
+  };
+
+  // Như trang phim cũ: chưa kết nối mô hình thì vẫn xem được, chỉ không gửi lệnh đèn
+  const openFilm = async (currentId: string | null) => {
+    if (film) return;
+    const run = ++filmRun.current;
+    setFilm("open");
+    const id = currentId ?? (await connection.current);
+    // Đã đóng phim trong lúc đợi mã dự án thì không gửi lệnh nữa
+    if (!id || run !== filmRun.current) return;
+    try {
+      await sendFilmEffect(id);
+      setPower(null);
+      effects.clear();
+      modes.clear();
+      if (run === filmRun.current) setFilm("lit");
+    } catch (error) {
+      console.error("Không gửi được hiệu ứng đèn theo phim:", error);
+    }
+  };
+
+  const runMenu = (item: MenuItem, currentId = projectId) => {
+    if (item.loginOnly) return;
+    if (item.film) {
+      openFilm(currentId);
+    } else if (item.power) {
+      handlePower(item.power, currentId);
+    } else if (item.panel) {
+      if (panel !== item.panel && !requireProject(currentId)) return;
+      setPanel(panel === item.panel ? null : item.panel);
+    } else if (item.view) {
+      if (!item.offline && !requireProject(currentId)) return;
+      setPanel(null);
+      resetTree();
+      amenities.close();
+      setFolder(null);
+      setReading(false);
+      if (viewItem !== item) router.push(`${HOME_PATH}?view=${item.view}`);
+    } else {
+      setPanel(null);
+      if (viewItem) router.push(HOME_PATH);
+    }
+  };
+
+  const handleMenu = (item: MenuItem) => {
+    // "Giới thiệu dự án" chính là trang này nên không cần đăng nhập
+    const needsLogin = Boolean(item.panel || item.view || item.film || item.power);
+    if (needsLogin && !getValidToken()) {
+      setPendingItem(item);
+      return;
+    }
+    runMenu(item);
+  };
+
+  // Đăng nhập xong thì mở luôn mục menu vừa chọn
+  const handleLoginSuccess = async (token: string) => {
+    loadAccount();
+    const id = await fetchProjectId(token);
+    setProjectId(id);
+    setPendingItem(null);
+    if (pendingItem) runMenu(pendingItem, id);
+  };
+
+  const handleLoginClose = () => {
+    setPendingItem(null);
+    if (viewItem) router.replace(HOME_PATH);
+  };
+
+  // Nút phim tự đóng, mở phim nên không tính ở đây
+  const handleBodyClick = (event: React.MouseEvent) => {
+    if (!filmButton.current?.contains(event.target as Node)) closeFilm();
+  };
+
+  // Đang đăng nhập thì hỏi trước khi đăng xuất; chưa đăng nhập thì về trang chủ luôn
+  const handleExit = (event: React.MouseEvent) => {
+    if (!getValidToken()) return;
+    event.preventDefault();
+    setConfirmLogout(true);
+  };
+
+  // Đang xem một nhóm tiện ích, thư mục ảnh hoặc tài liệu thì về màn hình tổng quan trước
+  const handleBack = (event: React.MouseEvent) => {
+    if (!amenities.group && !folder && !reading) return;
+    event.preventDefault();
+    setReading(false);
+    setFolder(null);
+    amenities.close();
+  };
+
+  const handleHotspot = (layer2: string) => {
+    const id = requireProject();
+    if (id) {
+      router.push(
+        `${BASE_PATH}/Mau-cong-trinh?id=${id}&layer2=${encodeURIComponent(layer2)}`
+      );
+    }
+  };
+
+  const handleSelectProject = (project: Project) => {
+    if (requireProject()) tree.openProject(project);
+  };
+
+  const handlePower = async (next: "on" | "off", currentId: string | null) => {
+    setSending(true);
+    try {
+      // Trang vừa mở, chưa tải xong mã dự án thì đợi
+      const id = requireProject(currentId ?? (await connection.current));
+      if (!id) return;
+      await (next === "on" ? createON : createOFF)({ project_id: id });
+      setPower(next);
+      // Ngược lại, bật/tắt toàn bộ đèn thay cho hiệu ứng, chế độ đang chạy
+      effects.clear();
+      modes.clear();
+      setFilm((current) => current && "open");
+    } catch {
+      NotificationExtension.Fails("Không gửi được lệnh đèn tới mô hình.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      NotificationExtension.Fails("Trình duyệt không hỗ trợ toàn màn hình.");
+    }
+  };
+
+  return (
+    <div className={styles.screen} data-collapsed={collapsed || undefined}>
+      <section className={styles.stage} data-view={viewItem?.view}>
+        {viewItem ? (
+          <>
+            {!tree.item && !(showAmenities && amenities.detail) && (
+              <header className={styles.viewHeader}>
+                <Link href={HOME_PATH} className={styles.back} onClick={handleBack}>
+                  <IconChevronLeft size={16} />
+                  Quay lại
+                </Link>
+                <span>{String(MENU.indexOf(viewItem) + 1).padStart(2, "0")}</span>
+                <h1>{viewItem.label}</h1>
+              </header>
+            )}
+            {showProjects ? (
+              <FeaturedProjects
+                projectId={projectId}
+                connecting={connecting}
+                projects={projects}
+                onLoaded={setProjects}
+                tree={tree}
+                onSelect={handleSelectProject}
+              />
+            ) : showEffects ? (
+              <LightEffects effects={effects} />
+            ) : showMappings ? (
+              <Mappings projectId={projectId} connecting={connecting} mappings={mappings} />
+            ) : showGallery ? (
+              <Gallery folder={folder} onOpen={setFolder} />
+            ) : showGuide ? (
+              <Guide reading={reading} onRead={() => setReading(true)} />
+            ) : showModes ? (
+              <LightModes modes={modes} />
+            ) : (
+              <Amenities projectId={projectId} connecting={connecting} amenities={amenities} />
+            )}
+          </>
+        ) : (
+          <>
+            <div className={styles.map}>
+              <Image
+                src={PERSPECTIVE_IMAGE}
+                alt="Phối cảnh tổng thể Ciputra Hanoi"
+                fill
+                priority
+                sizes="100vw"
+              />
+            </div>
+            <div className={`${styles.map} ${styles.spots}`}>
+              {HOTSPOTS.map((spot) => (
+                <button
+                  key={spot.layer2}
+                  type="button"
+                  className={styles.hotspot}
+                  data-side={spot.side}
+                  style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                  onClick={() => handleHotspot(spot.layer2)}
+                >
+                  <span className={styles.hotspotLabel}>{spot.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className={styles.intro}>
+              <div className={styles.heading}>
+                <p className={styles.eyebrow}>Hà Nội · Việt Nam</p>
+                <h1 className={`${styles.title} ${display.className}`}>
+                  CIPUTRA
+                  <span>HANOI</span>
+                </h1>
+                <p className={styles.description}>
+                  Mô hình tái hiện tổng thể Khu đô thị mới Nam Thăng Long với bố cục
+                  quy hoạch rõ ràng, hệ thống cây xanh tinh xảo và ánh sáng điều khiển
+                  trực tiếp trên màn hình.
+                </p>
+              </div>
+              <dl className={styles.stats}>
+                {STATS.map((stat) => (
+                  <div key={stat.label}>
+                    <dd className={display.className}>{stat.value}</dd>
+                    <dt>{stat.label}</dt>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className={styles.maker}>
+              <span>Đơn vị thực hiện mô hình</span>
+              <Image src="/logo1.png" alt="Mô Hình Việt" width={500} height={500} />
+            </div>
+          </>
+        )}
+
+        <div className={styles.toolbar}>
+          <button type="button" className={styles.tool} onClick={toggleFullscreen}>
+            {fullscreen ? <IconMinimize size={16} /> : <IconMaximize size={16} />}
+            {fullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+          </button>
+          {/* Đăng nhập rồi thì hiện tên và mở trang tài khoản, như header chung */}
+          {accountName ? (
+            <Link
+              href="/Tai-khoan"
+              className={`${styles.tool} ${styles.account}`}
+              title={accountName}
+            >
+              <IconUser size={16} />
+              <span>{accountName}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={styles.tool}
+              onClick={() => setPendingItem(LOGIN_ITEM)}
+            >
+              <IconUser size={16} />
+              Quản trị
+            </button>
+          )}
+          <Link href="/" className={styles.tool} onClick={handleExit}>
+            <IconLogout size={16} />
+            Thoát
+          </Link>
+        </div>
+
+        {film && <Film lit={film === "lit"} onClose={closeFilm} />}
+      </section>
+
+      {collapsed && (
+        <button
+          type="button"
+          className={styles.expand}
+          aria-label="Mở menu"
+          onClick={() => setCollapsed(false)}
+        >
+          <IconChevronLeft size={20} />
+        </button>
+      )}
+
+      <aside className={styles.sidebar} hidden={collapsed}>
+        <div className={styles.brand}>
+          <Image src="/logo.png" alt="Mô Hình Việt" width={172} height={138} />
+        </div>
+
+        {/* Chọn mục khác ở menu thì đóng phim; bấm lại nút phim cũng là đóng */}
+        <div className={styles.body} onClickCapture={handleBodyClick}>
+          <nav aria-label="Chức năng mô hình">
+            <ol className={styles.menu}>
+              {MENU.map((item, index) => {
+                const active = item.panel
+                  ? panel === item.panel
+                  : panel === null && item.view === viewItem?.view;
+                return (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      className={styles.menuItem}
+                      data-active={active || undefined}
+                      aria-expanded={item.panel ? active : undefined}
+                      onClick={() => handleMenu(item)}
+                    >
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {item.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          {showProjects && projects?.length ? (
+            <ProjectList
+              projects={projects}
+              tree={tree}
+              onSelect={handleSelectProject}
+            />
+          ) : showAmenities && amenities.groups?.length ? (
+            <AmenityList amenities={amenities} />
+          ) : showEffects ? (
+            <SideList title="Hiệu ứng ánh sáng" items={effects.items} />
+          ) : showModes ? (
+            <SideList
+              title="Chế độ chiếu sáng"
+              items={modes.items.map((item) => ({ ...item, detail: item.description }))}
+            />
+          ) : showMappings && mappings.items.length > 0 ? (
+            <SideList title="Mapping" items={mappings.items} />
+          ) : showGallery ? (
+            <SideList
+              title="Thư viện"
+              items={Object.entries(FOLDERS).map(([name, files]) => ({
+                id: name,
+                label: name,
+                detail: String(files.length),
+                active: folder === name,
+                onSelect: () => setFolder(name),
+              }))}
+            />
+          ) : (
+            <div className={styles.hint}>
+              <strong>Ciputra Hanoi</strong>
+              <p>
+                {viewItem
+                  ? "Chọn một mục ở danh mục phía trên để bắt đầu."
+                  : "Chạm vào công trình trên ảnh để xem chi tiết."}
+              </p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={styles.film}
+            ref={filmButton}
+            onClick={() => (film ? closeFilm() : handleMenu(FILM_ITEM))}
+          >
+            <span>
+              <IconPlayerPlayFilled size={16} />
+            </span>
+            Xem phim dự án
+          </button>
+        </div>
+
+        <div className={styles.power}>
+          <span>Đèn mô hình</span>
+          <button
+            type="button"
+            aria-pressed={power === "on"}
+            disabled={sending}
+            onClick={() => handleMenu(ON_ITEM)}
+          >
+            <IconSunHigh size={17} /> ON
+          </button>
+          <button
+            type="button"
+            aria-pressed={power === "off"}
+            disabled={sending}
+            onClick={() => handleMenu(OFF_ITEM)}
+          >
+            <IconPower size={17} /> OFF
+          </button>
+          <button
+            type="button"
+            className={styles.collapse}
+            aria-label="Thu gọn menu"
+            onClick={() => setCollapsed(true)}
+          >
+            <IconChevronRight size={18} />
+          </button>
+        </div>
+
+        {panel === "filter" && (
+          <div className={styles.filter}>
+            <FilterMenu project_id={projectId} onClose={() => setPanel(null)} />
+          </div>
+        )}
+      </aside>
+
+      <LoginModal
+        opened={pendingItem !== null}
+        onClose={handleLoginClose}
+        onSuccess={handleLoginSuccess}
+      />
+      <LogoutModal opened={confirmLogout} onClose={() => setConfirmLogout(false)} />
+    </div>
+  );
+}

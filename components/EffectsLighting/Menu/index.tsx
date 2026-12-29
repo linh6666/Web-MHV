@@ -39,7 +39,7 @@ export default function Menu({ project_id }: MenuProps) {
   // Quay lại trang điều khiển
   const handleBack = () => {
     if (!project_id) return;
-    router.push(`/tuong-tac/Ciputra?id=${project_id}`);
+    router.push("/model-control");
   };
 
   // Gọi API hiệu ứng

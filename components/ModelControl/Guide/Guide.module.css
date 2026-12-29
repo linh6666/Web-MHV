@@ -1,0 +1,175 @@
+.view {
+  position: absolute;
+  inset: 76px 32px 32px;
+  padding: 36px 30px 0;
+  overflow-y: auto;
+  scrollbar-width: none; /* ẩn thanh cuộn, vẫn lướt được */
+}
+
+.view::-webkit-scrollbar {
+  display: none;
+}
+
+.eyebrow {
+  color: var(--copper-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 8px 0 36px;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 36px;
+  padding: 22px 28px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.file svg {
+  flex: none;
+  color: var(--copper-light);
+}
+
+.file > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.file h3 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.file p {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+}
+
+.view .file button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--copper-light);
+  border-radius: 2px;
+  background: none;
+  color: var(--copper-light);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.view .file button:hover {
+  background: var(--copper-light);
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.steps li {
+  padding: 26px 24px 28px;
+  border-top: 2px solid var(--copper-light);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.steps span {
+  color: var(--copper-light);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.steps h4 {
+  margin: 12px 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.steps p {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.document {
+  position: absolute;
+  inset: 76px 32px 32px;
+  width: calc(100% - 64px);
+  height: calc(100% - 108px);
+  border: 0;
+  background: var(--base-dark);
+}
+
+@media (max-width: 1366px) {
+  .view {
+    padding: 16px 0 0;
+  }
+
+  .heading {
+    margin-bottom: 24px;
+    font-size: 30px;
+  }
+
+  .file {
+    margin-bottom: 26px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* iPad dọc, điện thoại: cả trang cuộn */
+@media (max-width: 900px) {
+  .view {
+    position: static;
+    padding: 132px 16px 24px;
+    overflow: visible;
+  }
+
+  .document {
+    position: static;
+    display: block;
+    width: 100%;
+    height: calc(100vh - 60px);
+    margin-top: 124px;
+  }
+}
+
+@media (max-width: 600px) {
+  .file {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .view .file button {
+    width: 100%;
+  }
+
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .steps li {
+    padding: 18px;
+  }
+}

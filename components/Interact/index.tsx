@@ -194,7 +194,7 @@ export default function DetailInteractive() {
         <Button
           mt="md"
           fullWidth
-          onClick={() => (window.location.href = "/")}
+          onClick={() => (window.location.href = "/dang-nhap")}
           style={{
             backgroundColor: "#294b61",
             color: "#fff",

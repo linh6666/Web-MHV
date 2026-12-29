@@ -1,0 +1,307 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { Loader } from "@mantine/core";
+import { IconChevronRight } from "@tabler/icons-react";
+import { createNodeAttribute } from "../../../api/apifilter";
+import { HOTSPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "../data/hotspots";
+import ItemDetail from "../ItemDetail";
+import { buildOverlay, planZoom, PlanFocus, zoomStyle, type Marker } from "../PlanPicture";
+import ProjectDetail from "../ProjectDetail";
+import { placeLabels } from "./placeLabels";
+import { normalize, projectsOf, type Project } from "../data/projectData";
+import type { ProjectTree } from "../data/useProjectTree";
+import shared from "../ModelControl.module.css";
+import styles from "./FeaturedProjects.module.css";
+
+interface FeaturedProjectsProps {
+  projectId: string | null;
+  /** Đang tìm mã dự án trên máy chủ */
+  connecting: boolean;
+  projects: Project[] | null;
+  onLoaded: (projects: Project[]) => void;
+  /** Công trình, hạng mục, căn đang mở ở menu bên phải */
+  tree: ProjectTree;
+  onSelect: (project: Project) => void;
+}
+
+export default function FeaturedProjects({
+  projectId,
+  connecting,
+  projects,
+  onLoaded,
+  tree,
+  onSelect,
+}: FeaturedProjectsProps) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [mode, setMode] = useState<"plan" | "perspective">("plan");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [markers, setMarkers] = useState<Record<string, Marker>>({});
+  const itemOpen = tree.item !== null;
+  const selected = tree.project?.key ?? null;
+  const showingAll = selected === null;
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Lệnh lọc này đồng thời bật đèn các công trình trên mô hình, nên khi đóng
+  // công trình phải gọi lại để đèn trở về toàn bộ công trình
+  useEffect(() => {
+    if (!projectId || !showingAll) return;
+    let cancelled = false;
+    setFailed(false);
+    createNodeAttribute({
+      project_id: projectId,
+      filters: [{ label: "layer1", values: ["ct", "ct;ti"] }],
+    })
+      .then((response) => {
+        if (!Array.isArray(response?.data)) throw new Error("Dữ liệu không hợp lệ");
+        if (!cancelled) onLoaded(projectsOf(response.data));
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, attempt, onLoaded, showingAll]);
+
+  const overlay = useMemo(
+    () => (projects ? { __html: buildOverlay(projects.map((project) => project.key)) } : null),
+    [projects]
+  );
+  // Đặt số thứ tự vào giữa hình của từng công trình (tính theo % nên không
+  // phải đo lại khi đổi kích thước màn hình)
+  useLayoutEffect(() => {
+    const box = overlayRef.current;
+    if (!box || !overlay || mode !== "plan") return;
+    const frame = box.getBoundingClientRect();
+    if (!frame.width || !frame.height) return;
+
+    const bounds: Record<string, { l: number; t: number; r: number; b: number }> = {};
+    box.querySelectorAll("[data-name]").forEach((shape) => {
+      if (shape.tagName.toLowerCase() === "g") return;
+      const key = normalize(shape.getAttribute("data-name") ?? "");
+      const rect = shape.getBoundingClientRect();
+      const old = bounds[key];
+      bounds[key] = {
+        l: Math.min(old?.l ?? Infinity, rect.left),
+        t: Math.min(old?.t ?? Infinity, rect.top),
+        r: Math.max(old?.r ?? -Infinity, rect.right),
+        b: Math.max(old?.b ?? -Infinity, rect.bottom),
+      };
+    });
+    setMarkers(
+      Object.fromEntries(
+        Object.entries(bounds).map(([key, { l, t, r, b }]) => [
+          key,
+          {
+            x: (((l + r) / 2 - frame.left) / frame.width) * 100,
+            y: (((t + b) / 2 - frame.top) / frame.height) * 100,
+            w: ((r - l) / frame.width) * 100,
+            h: ((b - t) / frame.height) * 100,
+          },
+        ])
+      )
+    );
+  }, [overlay, mode]);
+
+  // Kích thước chữ cố định nên phải xếp lại tên mỗi khi khung bản đồ đổi cỡ
+  useLayoutEffect(() => {
+    const frame = overlayRef.current?.parentElement;
+    if (!frame || mode !== "plan") return;
+    const observer = new ResizeObserver(() => placeLabels(frame));
+    observer.observe(frame);
+    placeLabels(frame);
+    document.fonts.ready.then(() => placeLabels(frame));
+    return () => observer.disconnect();
+  }, [markers, mode, itemOpen]);
+
+  useEffect(() => setHovered(null), [selected]);
+
+  const focusMarker = selected ? markers[selected] : undefined;
+  const focusSpot = HOTSPOTS.find(({ layer2 }) => normalize(layer2) === selected);
+
+  const selectSpot = ({ layer2, label }: Hotspot) => {
+    const key = normalize(layer2);
+    onSelect(projects?.find((project) => project.key === key) ?? { key, layer2, label, items: [] });
+  };
+
+  const handleShapeClick = (event: React.MouseEvent) => {
+    const name = (event.target as Element).closest("[data-name]")?.getAttribute("data-name");
+    const project = projects?.find((item) => item.key === normalize(name ?? ""));
+    if (project) onSelect(project);
+  };
+
+  // Xem một hạng mục thì dùng cả khung, không còn bản đồ và danh sách
+  if (tree.project && itemOpen && projectId) {
+    return (
+      <ItemDetail
+        projectId={projectId}
+        projects={projects ?? []}
+        tree={tree}
+        onSelectProject={onSelect}
+      />
+    );
+  }
+
+  const unavailable = !projectId && !connecting;
+
+  return (
+    <div className={styles.view}>
+      <div className={styles.card}>
+        {mode === "plan" ? (
+          <div
+            className={`${styles.picture} ${styles.plan}`}
+            data-focused={selected ? true : undefined}
+            data-zoomed={focusMarker ? true : undefined}
+            style={zoomStyle(focusMarker, planZoom(focusMarker))}
+          >
+            <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={selected ? "170vw" : "75vw"} />
+            {overlay && (
+              <div
+                ref={overlayRef}
+                className={`${styles.overlay} ${styles.shapes}`}
+                onClick={handleShapeClick}
+                dangerouslySetInnerHTML={overlay}
+              />
+            )}
+            <PlanFocus projectKey={selected} codes={[]} />
+            {projects?.map((project, index) => {
+              const { key } = project;
+              const marker = markers[key];
+              if (!marker) return null;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={styles.marker}
+                  data-selected={selected === key || undefined}
+                  data-active={hovered === key || selected === key || undefined}
+                  style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+                  aria-label={project.label}
+                  onMouseEnter={() => setHovered(key)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={() => onSelect(project)}
+                >
+                  <span className={styles.number} data-number>
+                    {index + 1}
+                  </span>
+                  <span className={styles.tip} data-label>
+                    {project.label.replace(/^.* - PHÂN KHU /i, "")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            className={`${styles.picture} ${styles.perspective}`}
+            data-zoomed={focusSpot ? true : undefined}
+            style={zoomStyle(focusSpot, 1.3)}
+          >
+            <Image src={PERSPECTIVE_IMAGE} alt="Phối cảnh tổng thể Ciputra Hanoi" fill sizes={focusSpot ? "150vw" : "75vw"} />
+            {(focusSpot ? [focusSpot] : HOTSPOTS).map((spot) => (
+              <button
+                key={spot.layer2}
+                type="button"
+                className={shared.hotspot}
+                data-side={spot.side}
+                data-active={selected === normalize(spot.layer2) || undefined}
+                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                onClick={() => selectSpot(spot)}
+              >
+                <span className={`${shared.hotspotLabel} ${styles.smallLabel}`}>{spot.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {selected && (
+          <p className={styles.legend}>
+            <i aria-hidden="true" />
+            Công trình đang chọn
+          </p>
+        )}
+
+        <div className={styles.modes}>
+          <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")}>
+            Mặt bằng
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "perspective"}
+            onClick={() => setMode("perspective")}
+          >
+            Phối cảnh
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.panel}>
+        {tree.project ? (
+          <ProjectDetail
+            tree={tree}
+            number={(projects?.findIndex(({ key }) => key === selected) ?? -1) + 1}
+            marker={markers[tree.project.key]}
+          />
+        ) : (
+          <>
+            <p className={styles.badge}>Toàn bộ công trình</p>
+            <h2 className={styles.heading}>Tổng quan dự án</h2>
+            {unavailable || (failed && !projects) ? (
+              <div className={styles.status} role="alert">
+                <p>
+                  {unavailable
+                    ? "Chưa kết nối với mô hình nên chưa tải được danh sách công trình."
+                    : "Không tải được danh sách công trình."}
+                </p>
+                {failed && (
+                  <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                    Thử lại
+                  </button>
+                )}
+              </div>
+            ) : !projects ? (
+              <div className={styles.status}>
+                <Loader color="#f3d3c3" size="sm" />
+              </div>
+            ) : projects.length === 0 ? (
+              <p className={styles.status}>Chưa có công trình nào.</p>
+            ) : (
+              <>
+                <p className={styles.note}>
+                  {projects.length} công trình. Chạm vào một công trình để xem chi tiết.
+                </p>
+                <ol className={styles.list}>
+                  {projects.map((project, index) => {
+                    const { key } = project;
+                    return (
+                      <li key={key}>
+                        <button
+                          type="button"
+                          className={styles.item}
+                          data-active={hovered === key || selected === key || undefined}
+                          onMouseEnter={() => setHovered(key)}
+                          onMouseLeave={() => setHovered(null)}
+                          onClick={() => onSelect(project)}
+                        >
+                          <span className={styles.number}>{index + 1}</span>
+                          <span className={styles.text}>
+                            <strong>{project.label}</strong>
+                            {project.items.length > 0 && <small>{project.items.map((item) => item.label).join(" · ")}</small>}
+                          </span>
+                          <IconChevronRight size={16} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

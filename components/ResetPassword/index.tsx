@@ -9,6 +9,8 @@ import {
   Text,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { IconArrowLeft, IconLock } from "@tabler/icons-react";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { api } from "../../libray/axios";
@@ -51,7 +53,7 @@ const ResetPassword = () => {
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
     if (accessToken) {
-      window.location.href = "/";
+      window.location.href = "/dang-nhap";
     }
   }, []);
 
@@ -96,8 +98,8 @@ const ResetPassword = () => {
         <Box className={style.topNavBar}>
           <Box className={style.navBarContainer}>
             <Box className={style.navBarTitle}>
-              🔒 Đặt lại mật khẩu
-                <Text size="sm" c="dimmed" ta="center" mb="lg">
+              <IconLock size={22} color="#294b61" style={{ verticalAlign: "-3px" }} /> Đặt lại mật khẩu
+                <Text size="sm" c="#4d606c" ta="center" mb="lg">
          Nhập mật khẩu mới cho tài khoản của bạn
        </Text>
             </Box>
@@ -136,6 +138,11 @@ const ResetPassword = () => {
         >
           Đặt lại mật khẩu
         </Button>
+
+        <Link href="/model-control" className={style.home}>
+          <IconArrowLeft size={18} />
+          Quay lại trang chủ
+        </Link>
       </Box>
     </Box>
   );

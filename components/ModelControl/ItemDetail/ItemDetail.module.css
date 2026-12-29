@@ -1,0 +1,515 @@
+.top {
+  scroll-margin-top: 12px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border: 1px solid rgba(243, 211, 195, 0.5);
+  border-radius: 20px;
+  background: none;
+}
+
+.top .back {
+  color: var(--copper-light);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.back:hover {
+  background: var(--base-dark);
+}
+
+/* ===== Màn hình chi tiết: ảnh lớn ở trên, dải thông tin ở dưới ===== */
+.screen {
+  --paper: #f7f7f5;
+  --muted: #4d606c;
+  --accent: #8a6420;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  background: var(--base-dark);
+  container-type: size;
+}
+
+.hero > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Nền tối nhẹ để các nút phía trên luôn đọc được */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 110px;
+  background: linear-gradient(rgba(16, 34, 46, 0.65), transparent);
+  pointer-events: none;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.nav {
+  position: absolute;
+  top: 20px;
+  left: 32px;
+  display: flex;
+  gap: 8px;
+}
+
+.nav select,
+.nav .navBack {
+  height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.navBack {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  background: #fff;
+}
+
+.nav .navBack {
+  color: var(--base-dark);
+}
+
+.nav select {
+  max-width: 190px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 0;
+  background: rgba(41, 75, 97, 0.88);
+  color: #fff;
+  font-family: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.nav option {
+  background: #fff;
+  color: var(--ink);
+}
+
+.tabs {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 26px;
+  padding: 10px 32px 0;
+  background: var(--paper);
+}
+
+.screen .tabs button {
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.screen .tabs button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.backToPhoto {
+  position: absolute;
+  right: 32px;
+  bottom: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  background: var(--base);
+}
+
+.screen .backToPhoto {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.backToPhoto:hover {
+  background: var(--base-dark);
+}
+
+.screen .backToPhoto:active {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.thumbs {
+  position: absolute;
+  right: 32px;
+  bottom: 16px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 55%;
+}
+
+.thumbs > div {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none; /* ẩn thanh cuộn, vẫn lướt được */
+}
+
+.thumbs > div::-webkit-scrollbar {
+  display: none;
+}
+
+.thumbs > div button {
+  flex: none;
+  width: 72px;
+  height: 46px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: none;
+}
+
+.thumbs > div button[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+
+.thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.enlarge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(29, 56, 72, 0.88);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 235px;
+  gap: 36px;
+  height: 282px;
+  padding: 22px 32px 24px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.summary {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.summary::-webkit-scrollbar {
+  display: none;
+}
+
+.path {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.summary h2 {
+  margin: 4px 0 10px;
+  color: var(--base-dark);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.description {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.stats {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 38px;
+}
+
+.stats dd {
+  color: var(--base-dark);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.stats small {
+  margin-left: 4px;
+  font-size: 16px;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.facts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  font-size: 13px;
+}
+
+.facts > div {
+  display: flex;
+  gap: 5px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  font-weight: 700;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.cards::-webkit-scrollbar {
+  display: none;
+}
+
+.screen .cards button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid #d5dadd;
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  transition: border-color 0.2s;
+}
+
+.screen .cards button:hover {
+  border-color: var(--base);
+}
+
+.screen .cards button[aria-current] {
+  border-color: var(--base-dark);
+  background: var(--base-dark);
+  color: #fff;
+}
+
+.cards strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.cards small {
+  font-size: 12px;
+}
+
+.cards svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.location {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 3232 / 2252;
+  padding: 0;
+  border: 1px solid #d5dadd;
+  background: var(--base-dark);
+  container-type: size;
+}
+
+.location > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 4px 8px;
+  background: var(--paper);
+}
+
+.screen .location > span {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.screen .failed button {
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--base);
+  background: none;
+  font-weight: 600;
+}
+
+/* Laptop, iPad ngang */
+@media (max-width: 1440px) {
+  .panel {
+    grid-template-columns: 210px minmax(0, 1fr) 170px;
+    gap: 22px;
+    height: 250px;
+    padding: 16px 24px 18px;
+  }
+
+  .summary h2 {
+    font-size: 23px;
+  }
+
+  .stats dd {
+    font-size: 27px;
+  }
+
+  .nav select {
+    max-width: 140px;
+  }
+
+  .tabs {
+    padding-inline: 24px;
+  }
+}
+
+/* Không đủ chỗ cho cả hai hàng nút trên cùng một dòng */
+@media (max-width: 1280px) {
+  .nav {
+    top: 72px;
+  }
+
+  .panel {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .location {
+    display: none;
+  }
+}
+
+/* iPad dọc, điện thoại: xếp dọc và cuộn cùng trang */
+@media (max-width: 900px) {
+  .screen {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    padding-top: 60px;
+  }
+
+  .nav {
+    position: static;
+    order: -1;
+    padding: 8px 16px 12px;
+    scroll-margin-top: 0;
+  }
+
+  .nav select {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .hero {
+    aspect-ratio: 3 / 2;
+  }
+
+  .hero::after {
+    display: none;
+  }
+
+  .tabs {
+    gap: 18px;
+    padding: 4px 16px 0;
+  }
+
+  .backToPhoto {
+    right: 12px;
+    bottom: 12px;
+    padding: 0 12px;
+  }
+
+  .thumbs {
+    right: 12px;
+    bottom: 12px;
+    max-width: 50%;
+  }
+
+  .thumbs > div {
+    display: none;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 18px 16px 24px;
+  }
+
+  .summary,
+  .cards {
+    overflow: visible;
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .location {
+    display: block;
+  }
+}

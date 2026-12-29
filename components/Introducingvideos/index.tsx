@@ -13,8 +13,7 @@ export default function VideoPage() {
   const project_id = searchParams.get("id");
 
   const handleBack = () => {
-    if (!project_id) return;
-    router.push(`/tuong-tac/Ciputra?id=${project_id}`);
+    router.push("/model-control");
   };
 
   // 🟢 Khi trang vừa load, tự động gọi API

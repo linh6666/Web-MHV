@@ -191,6 +191,9 @@ export default function Header() {
     maxWidth = "1450px";
   }
 
+  // Các trang toàn màn hình không hiển thị Header
+  if (pathname === "/" || pathname === "/model-control" || pathname === "/reset-password") return null;
+
   return (
     <div className={classes.header}>
       <div className={classes.inner} style={{ maxWidth }}>

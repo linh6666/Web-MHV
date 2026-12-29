@@ -1,0 +1,98 @@
+.lightbox {
+  position: absolute;
+  inset: 0;
+  z-index: 5; /* phủ cả hàng nút phía trên */
+  display: grid;
+  place-items: center;
+  padding: 80px 104px;
+  background: rgba(16, 34, 46, 0.95);
+}
+
+.lightbox img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.lightbox button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(243, 211, 195, 0.6);
+  border-radius: 50%;
+  background: rgba(16, 34, 46, 0.6);
+  color: #fff;
+  transition: background-color 0.2s;
+}
+
+.lightbox button:hover {
+  background: var(--base);
+}
+
+.lightbox button:active {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.lightbox .close {
+  top: 20px;
+  right: 26px;
+}
+
+.lightbox .previous,
+.lightbox .next {
+  top: calc(50% - 24px);
+}
+
+.lightbox .previous {
+  left: 26px;
+}
+
+.lightbox .next {
+  right: 26px;
+}
+
+.caption {
+  position: absolute;
+  right: 24px;
+  bottom: 28px;
+  left: 24px;
+  color: var(--copper-light);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .lightbox {
+    position: fixed;
+    padding: 84px 12px 130px;
+  }
+
+  .lightbox .close {
+    right: 16px;
+  }
+
+  /* Hai nút xuống dưới để ảnh rộng hết màn hình */
+  .lightbox .previous,
+  .lightbox .next {
+    top: auto;
+    bottom: 60px;
+  }
+
+  .lightbox .previous {
+    left: calc(50% - 56px);
+  }
+
+  .lightbox .next {
+    right: calc(50% - 56px);
+  }
+}

@@ -376,7 +376,7 @@ const RegisterForm = () => {
 
         <Text style={{ textAlign: "center", marginTop: "16px" }}>
           Bạn đã có tài khoản?{" "}
-          <Anchor href="/" size="sm" c="red">
+          <Anchor href="/dang-nhap" size="sm" c="red">
             Đăng nhập ngay
           </Anchor>
         </Text>

@@ -1,12 +1,5 @@
-
-import styles from "./page.module.css";
-import PageLogin from "../../components/Login";
-
+import Landing from "../../components/Landing";
 
 export default function Home() {
-  return (
-    <div className={styles.page}>
-<PageLogin />
-    </div>
-  );
+  return <Landing />;
 }

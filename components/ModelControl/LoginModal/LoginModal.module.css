@@ -1,0 +1,82 @@
+/* Modal nằm ngoài .screen (portal) nên không dùng được biến màu của trang */
+.content,
+.header {
+  background: #f7f7f5;
+  color: #10222e;
+}
+
+.header {
+  min-height: 0;
+  padding: 28px 28px 6px;
+}
+
+.title {
+  color: #1d3848;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.body {
+  padding: 0 28px 28px;
+}
+
+.note {
+  margin: 0;
+  color: #4d606c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.label {
+  margin-bottom: 4px;
+  color: #4d606c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.input:focus,
+.input:focus-within {
+  border-color: #294b61;
+}
+
+.error {
+  margin: 0;
+  color: #c92a2a;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #294b61;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: #8a6420;
+}
+
+.forgot {
+  justify-self: end;
+  margin-top: -4px;
+}

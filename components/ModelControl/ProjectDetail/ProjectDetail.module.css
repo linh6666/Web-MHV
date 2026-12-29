@@ -1,0 +1,77 @@
+.eyebrow {
+  margin-top: 14px;
+  color: var(--copper-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin-top: 4px;
+}
+
+.description {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.subtitle {
+  margin-top: 14px;
+  color: var(--copper-light);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Danh sách co theo số hạng mục, dài quá thì lướt */
+.items.items {
+  flex: 0 1 auto;
+  margin-top: 8px;
+}
+
+.item.item {
+  min-height: 58px;
+}
+
+.item:hover {
+  border-color: var(--copper-light);
+}
+
+.location {
+  position: relative;
+  flex: 1 0 200px;
+  max-height: 300px;
+  margin: 20px 0 0;
+  margin-top: auto;
+  overflow: hidden;
+  border-top: 16px solid var(--base);
+  container-type: size;
+}
+
+.location > div {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.location figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(transparent, rgba(16, 34, 46, 0.9));
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .location {
+    height: 240px;
+  }
+}
