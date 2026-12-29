@@ -462,6 +462,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Tài khoản chỉ để sửa: không có nút ON/OFF */
+.power[data-editor] {
+  grid-template-columns: 1fr 48px;
+}
+
 .power > span {
   align-self: center;
   padding-left: 28px;

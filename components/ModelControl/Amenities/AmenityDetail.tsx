@@ -28,7 +28,7 @@ interface AmenityDetailProps {
 export default function AmenityDetail({ projectId, amenities, group, detail }: AmenityDetailProps) {
   const { groups, item, codes: groupCodes } = amenities;
   const row = detail.rows[0];
-  const photos = usePhotos(projectId, row);
+  const { photos } = usePhotos(projectId, row);
   const view = usePhotoView(photos);
   const topRef = useRef<HTMLDivElement>(null);
   const codes = item ? shapeKeys(item.rows) : groupCodes ?? shapeKeys(group.rows);

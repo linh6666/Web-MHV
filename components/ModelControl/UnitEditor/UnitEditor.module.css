@@ -1,0 +1,89 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.buttons > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--base);
+  border-radius: 2px;
+  background: #fff;
+}
+
+.buttons > button:is(button) {
+  color: var(--base-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.buttons > button:hover {
+  background: #e8edf0;
+}
+
+/* Bên dưới nằm trong modal (portal) nên không dùng được biến màu của trang */
+.upload {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid #d5dadd;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #d5dadd;
+  background: #fff;
+}
+
+.card img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.cardActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.empty {
+  margin: 18px 0 0;
+  padding: 28px 0;
+  border-top: 1px solid #d5dadd;
+  color: #4d606c;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .upload {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .buttons > button {
+    min-height: 44px;
+  }
+}

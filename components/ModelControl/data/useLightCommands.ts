@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NotificationExtension } from "../../../extension/NotificationExtension";
 import type { BoardItem } from "../NightBoard";
 import type { NotifySent } from "../SentNotice";
+import { errorMessage } from "./errorMessage";
 
 export interface LightCommand {
   id: number | string;
@@ -54,9 +55,11 @@ export function useLightCommands(commands: LightCommand[], { projectId, enabled,
         setActive(command);
         onSent(command.label);
       }
-    } catch {
+    } catch (error) {
       if (request === requestRef.current) {
-        NotificationExtension.Fails(`Không gửi được lệnh "${command.label}" tới mô hình.`);
+        NotificationExtension.Fails(
+          errorMessage(error, `Không gửi được lệnh "${command.label}" tới mô hình.`)
+        );
       }
     } finally {
       if (request === requestRef.current) setPendingId(null);

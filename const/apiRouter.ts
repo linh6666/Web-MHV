@@ -128,6 +128,8 @@ export const API_ROUTE = {
   CREATE_IMG_DETAIL_HOME_NEW: "/api/v1/medias/node_attribute",
   UPDATE_IMG_DETAIL_HOME_NEW: "/api/v1/medias/node_attribute/{media_id}",
   DELETE_IMG_DETAIL_HOME_NEW: "/api/v1/medias/{media_id}",
+  UPDATE_MEDIA_DETAILS: "/api/v1/medias/update_details/{project_id}/{media_id}",
+  DELETE_MEDIA: "/api/v1/medias/{project_id}/{media_id}",
 
 
   ////Project basic

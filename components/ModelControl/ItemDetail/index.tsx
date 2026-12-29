@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import PhotoHero, { usePhotoView } from "../PhotoHero";
 import PlanPicture from "../PlanPicture";
+import UnitEditor from "../UnitEditor";
+import type { UnitUpdates } from "../../../api/apiUnit";
 import {
   codesOf,
   countLabel,
@@ -70,6 +72,8 @@ interface ItemDetailProps {
   projects: Project[];
   tree: ProjectTree;
   onSelectProject: (project: Project) => void;
+  /** Tài khoản được sửa thông tin, ảnh của căn */
+  canEdit: boolean;
 }
 
 export default function ItemDetail({
@@ -77,11 +81,12 @@ export default function ItemDetail({
   projects,
   tree,
   onSelectProject,
+  canEdit,
 }: ItemDetailProps) {
   const { project, projectRows, item, rows, unit, failed } = tree;
   const units = unitsOf(rows ?? []);
   const current = unit ?? (units.length === 0 ? rows?.[0] : undefined);
-  const photos = usePhotos(projectId, current);
+  const { photos, reload: reloadPhotos } = usePhotos(projectId, current);
 
   const view = usePhotoView(photos);
   const topRef = useRef<HTMLDivElement>(null);
@@ -103,6 +108,12 @@ export default function ItemDetail({
   }, [item, rows, unit]);
 
   if (!project || !item) return null;
+
+  // Đổi phân khu, loại nhà thì căn sang nhóm khác: về tổng quan để tải lại danh sách
+  const handleSaved = (leafId: string, updates: UnitUpdates) => {
+    if (updates.layer2 !== undefined || updates.layer3 !== undefined) tree.reset();
+    else tree.patchUnit(leafId, { ...updates });
+  };
 
   const loading = !failed && (!rows || (current !== undefined && photos === null));
   const codes = codesOf(unit ? [unit] : rows ?? []);
@@ -197,6 +208,17 @@ export default function ItemDetail({
             {unit && ` · ${item}`}
           </p>
           <h2>{unit ? unitName(unit) : item}</h2>
+          {canEdit && current && (
+            <UnitEditor
+              key={text(current.leaf_id)}
+              projectId={projectId}
+              row={current}
+              name={unit ? unitName(unit) : item}
+              photos={photos}
+              onSaved={handleSaved}
+              onPhotosChanged={reloadPhotos}
+            />
+          )}
           {description && <p className={styles.description}>{description}</p>}
         </div>
 

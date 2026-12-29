@@ -4,12 +4,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Loader } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
-import { createNodeAttribute } from "../../../api/apifilter";
 import { HOTSPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "../data/hotspots";
 import ItemDetail from "../ItemDetail";
 import { buildOverlay, planZoom, PlanFocus, zoomStyle, type Marker } from "../PlanPicture";
 import ProjectDetail from "../ProjectDetail";
 import { placeLabels } from "./placeLabels";
+import { errorMessage } from "../data/errorMessage";
+import { loadRows } from "../data/loadRows";
 import { normalize, projectsOf, type Project } from "../data/projectData";
 import type { ProjectTree } from "../data/useProjectTree";
 import shared from "../ModelControl.module.css";
@@ -24,6 +25,8 @@ interface FeaturedProjectsProps {
   /** Công trình, hạng mục, căn đang mở ở menu bên phải */
   tree: ProjectTree;
   onSelect: (project: Project) => void;
+  /** Tài khoản chỉ để sửa thông tin, ảnh của căn, không gửi lệnh đèn */
+  canEdit: boolean;
 }
 
 export default function FeaturedProjects({
@@ -33,8 +36,9 @@ export default function FeaturedProjects({
   onLoaded,
   tree,
   onSelect,
+  canEdit,
 }: FeaturedProjectsProps) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<"plan" | "perspective">("plan");
   const [hovered, setHovered] = useState<string | null>(null);
@@ -42,29 +46,30 @@ export default function FeaturedProjects({
   const itemOpen = tree.item !== null;
   const selected = tree.project?.key ?? null;
   const showingAll = selected === null;
+  // Tài khoản sửa có thể mở thẳng một công trình từ trang giới thiệu, khi đó vẫn cần danh sách
+  const needsList = showingAll || (canEdit && !projects);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Lệnh lọc này đồng thời bật đèn các công trình trên mô hình, nên khi đóng
   // công trình phải gọi lại để đèn trở về toàn bộ công trình
   useEffect(() => {
-    if (!projectId || !showingAll) return;
+    if (!projectId || !needsList) return;
     let cancelled = false;
-    setFailed(false);
-    createNodeAttribute({
-      project_id: projectId,
-      filters: [{ label: "layer1", values: ["ct", "ct;ti"] }],
-    })
-      .then((response) => {
-        if (!Array.isArray(response?.data)) throw new Error("Dữ liệu không hợp lệ");
-        if (!cancelled) onLoaded(projectsOf(response.data));
+    setFailed(null);
+    loadRows(
+      { project_id: projectId, filters: [{ label: "layer1", values: ["ct", "ct;ti"] }] },
+      canEdit
+    )
+      .then((rows) => {
+        if (!cancelled) onLoaded(projectsOf(rows));
       })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
+      .catch((error) => {
+        if (!cancelled) setFailed(errorMessage(error, "Không tải được danh sách công trình."));
       });
     return () => {
       cancelled = true;
     };
-  }, [projectId, attempt, onLoaded, showingAll]);
+  }, [projectId, attempt, onLoaded, needsList, canEdit]);
 
   const overlay = useMemo(
     () => (projects ? { __html: buildOverlay(projects.map((project) => project.key)) } : null),
@@ -141,6 +146,7 @@ export default function FeaturedProjects({
         projects={projects ?? []}
         tree={tree}
         onSelectProject={onSelect}
+        canEdit={canEdit}
       />
     );
   }
@@ -254,7 +260,7 @@ export default function FeaturedProjects({
                 <p>
                   {unavailable
                     ? "Chưa kết nối với mô hình nên chưa tải được danh sách công trình."
-                    : "Không tải được danh sách công trình."}
+                    : failed}
                 </p>
                 {failed && (
                   <button type="button" onClick={() => setAttempt((value) => value + 1)}>

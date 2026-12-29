@@ -20,6 +20,7 @@ import {
   IconUser,
   IconX,
 } from "@tabler/icons-react";
+import { getListProject } from "../../api/apigetlistProject";
 import { getListProjectControl } from "../../api/apigetlistProjectControl";
 import { createON } from "../../api/apiON";
 import { createOFF } from "../../api/apiOFF";
@@ -40,7 +41,8 @@ import ProjectList from "./ProjectList";
 import SentNotice, { useSentNotice } from "./SentNotice";
 import SideList from "./SideList";
 import Speaker from "./Speaker";
-import type { Project } from "./data/projectData";
+import { normalize, type Project } from "./data/projectData";
+import { errorMessage } from "./data/errorMessage";
 import { useAccount } from "./data/useAccount";
 import { useAmenities } from "./data/useAmenities";
 import { LIGHT_EFFECTS, LIGHT_MODES, sendFilmEffect } from "./data/lightCommands";
@@ -86,24 +88,27 @@ interface MenuItem {
   power?: "on" | "off";
   /** Chỉ đăng nhập, xong thì ở nguyên màn hình đang xem */
   loginOnly?: boolean;
+  /** Có gửi lệnh tới mô hình nên ẩn với tài khoản chỉ để sửa */
+  control?: boolean;
 }
 
 const MENU: MenuItem[] = [
   { label: "Giới thiệu dự án" },
   { label: "Dự án tiêu biểu", view: PROJECTS_VIEW },
-  { label: "Tiện ích tiêu biểu", view: AMENITIES_VIEW },
-  { label: "Hiệu ứng ánh sáng", view: EFFECTS_VIEW },
-  { label: "Mapping", view: MAPPING_VIEW },
+  { label: "Tiện ích tiêu biểu", view: AMENITIES_VIEW, control: true },
+  { label: "Hiệu ứng ánh sáng", view: EFFECTS_VIEW, control: true },
+  { label: "Mapping", view: MAPPING_VIEW, control: true },
   { label: "Thư viện ảnh", view: GALLERY_VIEW },
   { label: "Hướng dẫn sử dụng", view: GUIDE_VIEW, offline: true },
-  { label: "Bộ lọc sản phẩm", panel: "filter" },
-  { label: "Chế độ chiếu sáng", view: MODES_VIEW },
+  { label: "Bộ lọc sản phẩm", panel: "filter", control: true },
+  { label: "Chế độ chiếu sáng", view: MODES_VIEW, control: true },
 ];
+const EDITOR_MENU = MENU.filter((item) => !item.control);
 
 const FILM_ITEM: MenuItem = { label: "Xem phim dự án", film: true };
 const LOGIN_ITEM: MenuItem = { label: "Quản trị", loginOnly: true };
-const ON_ITEM: MenuItem = { label: "Bật đèn mô hình", power: "on" };
-const OFF_ITEM: MenuItem = { label: "Tắt đèn mô hình", power: "off" };
+const ON_ITEM: MenuItem = { label: "Bật đèn mô hình", power: "on", control: true };
+const OFF_ITEM: MenuItem = { label: "Tắt đèn mô hình", power: "off", control: true };
 
 const STATS = [
   { value: "1:1000", label: "Tỷ lệ mô hình" },
@@ -122,25 +127,36 @@ const getValidToken = (): string | null => {
   }
 };
 
-const fetchProjectId = async (token: string): Promise<string | null> => {
+/** Mã dự án của mô hình. Tài khoản chỉ để sửa lấy từ danh sách dự án như trang quản
+    trị; tài khoản điều khiển lấy từ danh sách dự án được điều khiển */
+const fetchProjectId = async (token: string, editor: boolean): Promise<string | null> => {
   try {
-    const { data } = await getListProjectControl({ token, skip: 0, limit: 20 });
+    const { data } = await (editor ? getListProject : getListProjectControl)({
+      token,
+      skip: 0,
+      limit: 100,
+    });
     const project = data.find(
       (item: { id: string; name: string }) => item.name === PROJECT_NAME
     );
-    return project?.id ?? null;
+    if (project) return project.id;
+    NotificationExtension.Fails(`Tài khoản này không có dữ liệu dự án ${PROJECT_NAME}.`);
   } catch (error) {
     console.error("Lỗi khi tải dự án:", error);
-    return null;
+    NotificationExtension.Fails(errorMessage(error, "Không tải được dự án."));
   }
+  return null;
 };
 
 export default function ModelControl() {
   useLandscapeDesktop();
   const router = useRouter();
   const view = useSearchParams().get("view");
+  /** canEdit: tài khoản chỉ để sửa, không điều khiển mô hình */
+  const { name: accountName, canEdit, load: loadAccount } = useAccount();
+  const menu = canEdit ? EDITOR_MENU : MENU;
   /** Màn hình con đang mở; không có thì là trang giới thiệu */
-  const viewItem = MENU.find((item) => item.view && item.view === view);
+  const viewItem = menu.find((item) => item.view && item.view === view);
   const showProjects = viewItem?.view === PROJECTS_VIEW;
   const showAmenities = viewItem?.view === AMENITIES_VIEW;
   const showEffects = viewItem?.view === EFFECTS_VIEW;
@@ -148,12 +164,16 @@ export default function ModelControl() {
   const showGallery = viewItem?.view === GALLERY_VIEW;
   const showGuide = viewItem?.view === GUIDE_VIEW;
   const showModes = viewItem?.view === MODES_VIEW;
-  const { name: accountName, load: loadAccount } = useAccount();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(true);
   const [projects, setProjects] = useState<Project[] | null>(null);
   const { notice, notify, notifyOpened } = useSentNotice();
-  const tree = useProjectTree(projectId, notify);
+  const tree = useProjectTree(
+    projectId,
+    // Không gửi lệnh đèn thì chỉ báo là đã mở
+    canEdit ? (name) => notifyOpened(name) : notify,
+    canEdit
+  );
   const { reset: resetTree } = tree;
   const amenities = useAmenities(projectId, showAmenities, notify);
   const effects = useLightCommands(LIGHT_EFFECTS, {
@@ -181,6 +201,15 @@ export default function ModelControl() {
   const filmButton = useRef<HTMLButtonElement>(null);
   /** Lần tải mã dự án lúc mở trang, để phim đợi được nếu chưa tải xong */
   const connection = useRef<Promise<string | null> | null>(null);
+  /** Như canEdit nhưng đọc được ngay trong các lệnh đang đợi kết nối */
+  const editorRef = useRef(false);
+  const connect = useCallback(
+    async (token: string) => {
+      editorRef.current = await loadAccount();
+      return fetchProjectId(token, editorRef.current);
+    },
+    [loadAccount]
+  );
   const closeFilm = useCallback(() => {
     filmRun.current += 1;
     setFilm(null);
@@ -210,13 +239,12 @@ export default function ModelControl() {
       return;
     }
 
-    loadAccount();
-    connection.current = fetchProjectId(token);
+    connection.current = connect(token);
     connection.current.then((id) => {
       setProjectId(id);
       setConnecting(false);
     });
-  }, [loadAccount]);
+  }, [connect]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -270,7 +298,7 @@ export default function ModelControl() {
     setFilm("open");
     const id = currentId ?? (await connection.current);
     // Đã đóng phim trong lúc đợi mã dự án thì không gửi lệnh nữa
-    if (!id || run !== filmRun.current) return;
+    if (!id || run !== filmRun.current || editorRef.current) return;
     try {
       await sendFilmEffect(id);
       notify("Phim dự án");
@@ -285,6 +313,10 @@ export default function ModelControl() {
 
   const runMenu = (item: MenuItem, currentId = projectId) => {
     if (item.loginOnly) return;
+    if (item.control && editorRef.current) {
+      NotificationExtension.Fails("Tài khoản này chỉ để sửa thông tin, không điều khiển mô hình.");
+      return;
+    }
     if (item.film) {
       openFilm(currentId);
     } else if (item.power) {
@@ -322,8 +354,7 @@ export default function ModelControl() {
 
   // Đăng nhập xong thì mở luôn mục menu vừa chọn
   const handleLoginSuccess = async (token: string) => {
-    loadAccount();
-    const id = await fetchProjectId(token);
+    const id = await connect(token);
     setProjectId(id);
     setPendingItem(null);
     if (pendingItem) runMenu(pendingItem, id);
@@ -357,7 +388,15 @@ export default function ModelControl() {
 
   const handleHotspot = (layer2: string) => {
     const id = requireProject();
-    if (id) {
+    // Trang mẫu công trình có gửi lệnh đèn nên tài khoản sửa mở phần dự án tại đây
+    if (id && canEdit) {
+      const key = normalize(layer2);
+      const label = HOTSPOTS.find((spot) => spot.layer2 === layer2)?.label ?? layer2;
+      router.push(`${HOME_PATH}?view=${PROJECTS_VIEW}`);
+      tree.openProject(
+        projects?.find((project) => project.key === key) ?? { key, layer2, label, items: [] }
+      );
+    } else if (id) {
       router.push(
         `${BASE_PATH}/Mau-cong-trinh?id=${id}&layer2=${encodeURIComponent(layer2)}`
       );
@@ -373,7 +412,7 @@ export default function ModelControl() {
     try {
       // Trang vừa mở, chưa tải xong mã dự án thì đợi
       const id = requireProject(currentId ?? (await connection.current));
-      if (!id) return;
+      if (!id || editorRef.current) return;
       await (next === "on" ? createON : createOFF)({ project_id: id });
       setPower(next);
       notify(next === "on" ? "Bật toàn bộ đèn" : "Tắt toàn bộ đèn");
@@ -381,8 +420,8 @@ export default function ModelControl() {
       effects.clear();
       modes.clear();
       setFilm((current) => current && "open");
-    } catch {
-      NotificationExtension.Fails("Không gửi được lệnh đèn tới mô hình.");
+    } catch (error) {
+      NotificationExtension.Fails(errorMessage(error, "Không gửi được lệnh đèn tới mô hình."));
     } finally {
       setSending(false);
     }
@@ -414,7 +453,7 @@ export default function ModelControl() {
                   <IconChevronLeft size={16} />
                   Quay lại
                 </Link>
-                <span>{String(MENU.indexOf(viewItem) + 1).padStart(2, "0")}</span>
+                <span>{String(menu.indexOf(viewItem) + 1).padStart(2, "0")}</span>
                 <h1>{viewItem.label}</h1>
               </header>
             )}
@@ -426,6 +465,7 @@ export default function ModelControl() {
                 onLoaded={setProjects}
                 tree={tree}
                 onSelect={handleSelectProject}
+                canEdit={canEdit}
               />
             ) : showEffects ? (
               <LightEffects effects={effects} />
@@ -573,7 +613,7 @@ export default function ModelControl() {
         <div id="model-menu" className={styles.body} onClickCapture={handleBodyClick}>
           <nav aria-label="Chức năng mô hình">
             <ol className={styles.menu}>
-              {MENU.map((item, index) => {
+              {menu.map((item, index) => {
                 const active = item.panel
                   ? panel === item.panel
                   : panel === null && item.view === viewItem?.view;
@@ -647,24 +687,28 @@ export default function ModelControl() {
           </button>
         </div>
 
-        <div className={styles.power}>
-          <span>Đèn mô hình</span>
-          <button
-            type="button"
-            aria-pressed={lightsOn}
-            disabled={sending}
-            onClick={() => handleMenu(ON_ITEM)}
-          >
-            <IconSunHigh size={17} /> ON
-          </button>
-          <button
-            type="button"
-            aria-pressed={lightsOff}
-            disabled={sending}
-            onClick={() => handleMenu(OFF_ITEM)}
-          >
-            <IconPower size={17} /> OFF
-          </button>
+        <div className={styles.power} data-editor={canEdit || undefined}>
+          <span>{canEdit ? "Chế độ chỉnh sửa" : "Đèn mô hình"}</span>
+          {!canEdit && (
+            <>
+              <button
+                type="button"
+                aria-pressed={lightsOn}
+                disabled={sending}
+                onClick={() => handleMenu(ON_ITEM)}
+              >
+                <IconSunHigh size={17} /> ON
+              </button>
+              <button
+                type="button"
+                aria-pressed={lightsOff}
+                disabled={sending}
+                onClick={() => handleMenu(OFF_ITEM)}
+              >
+                <IconPower size={17} /> OFF
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={styles.collapse}
