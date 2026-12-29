@@ -376,11 +376,11 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .view {
     position: static;
     display: block;
-    padding: 124px 16px 20px;
+    padding: 64px 16px 20px;
   }
 
   .card {
@@ -400,5 +400,25 @@
   .view .smallLabel {
     padding: 2px 5px;
     font-size: 9px;
+  }
+}
+
+/* Điện thoại xoay ngang: bản đồ đứng yên bên trái, danh sách cuộn bên phải */
+@media (max-height: 500px) {
+  .view {
+    display: grid;
+    grid-template-rows: auto;
+    grid-template-columns: min(50vw, (100dvh - 138px) * 3232 / 2252) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    position: sticky;
+    top: 10px;
+    align-self: start;
+  }
+
+  .panel {
+    margin-top: 0;
   }
 }

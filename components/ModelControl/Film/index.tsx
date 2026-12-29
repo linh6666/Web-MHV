@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { IconX } from "@tabler/icons-react";
+import { MOBILE_QUERY } from "../data/media";
 import styles from "./Film.module.css";
 
 /** Cùng video với trang /Gioi-thieu-du-an, nhưng có tiếng ngay: phim mở bằng
@@ -24,7 +25,7 @@ export default function Film({ lit, onClose }: FilmProps) {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
       boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     return () => opener?.focus({ preventScroll: true });

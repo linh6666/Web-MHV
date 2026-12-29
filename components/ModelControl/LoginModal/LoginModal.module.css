@@ -80,3 +80,10 @@
   justify-self: end;
   margin-top: -4px;
 }
+
+/* Chữ nhỏ hơn 16px thì iPhone tự phóng to trang khi chạm vào ô nhập */
+@media (max-width: 900px), (max-height: 500px) {
+  .content input {
+    font-size: 16px;
+  }
+}

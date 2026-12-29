@@ -71,9 +71,10 @@
   text-transform: uppercase;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .lightbox {
     position: fixed;
+    z-index: 10;
     padding: 84px 12px 130px;
   }
 
@@ -94,5 +95,26 @@
 
   .lightbox .next {
     right: calc(50% - 56px);
+  }
+}
+
+/* Điện thoại xoay ngang: nút về hai bên để ảnh cao hết màn hình */
+@media (max-height: 500px) {
+  .lightbox {
+    padding: 16px 84px 48px;
+  }
+
+  .lightbox .previous,
+  .lightbox .next {
+    top: calc(50% - 24px);
+    bottom: auto;
+  }
+
+  .lightbox .previous {
+    left: 16px;
+  }
+
+  .lightbox .next {
+    right: 16px;
   }
 }

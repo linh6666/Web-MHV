@@ -1,0 +1,71 @@
+/** Phiên âm từ tiếng Anh để giọng Việt đọc cho đúng. Nghe từ nào chưa chuẩn thì
+    sửa hoặc thêm ở đây (từ gốc viết chữ thường); chữ trên màn hình không đổi */
+const PRONUNCIATION: Record<string, string> = {
+  apartment: "ơ pát mần",
+  apartments: "ơ pát mần",
+  bar: "ba",
+  boutique: "bu tích",
+  building: "biu đinh",
+  center: "xen tơ",
+  centre: "xen tơ",
+  city: "xi ti",
+  club: "cờ lắp",
+  clubhouse: "cờ lắp hao",
+  coffee: "cóp phi",
+  crystal: "cờ rít tồ",
+  diamond: "đai mần",
+  duplex: "đu plếch",
+  empire: "em pai ơ",
+  garden: "ga đần",
+  gold: "gâu",
+  golden: "gâu đần",
+  golf: "gôn",
+  green: "gờ rin",
+  gym: "gim",
+  home: "hôm",
+  hotel: "hô teo",
+  house: "hao",
+  international: "in tơ na sần nồ",
+  lake: "lếch",
+  landmark: "len mác",
+  lobby: "lóp bi",
+  mall: "mo",
+  mansion: "men sần",
+  mapping: "mép ping",
+  noble: "nâu bồ",
+  office: "óp phít",
+  palace: "pa lớt",
+  park: "pác",
+  penthouse: "pen hao",
+  plaza: "pờ la da",
+  pool: "pun",
+  residence: "re di đần",
+  residences: "re di đần xịt",
+  resort: "ri sọt",
+  river: "ri vơ",
+  riverside: "ri vơ sai",
+  royal: "roi ồ",
+  school: "sờ cun",
+  shop: "sóp",
+  shophouse: "sóp hao",
+  sky: "sờ cai",
+  spa: "sờ pa",
+  sun: "săn",
+  sunshine: "săn sai",
+  tennis: "ten nít",
+  the: "đờ",
+  tower: "thao ơ",
+  villa: "vi la",
+  villas: "vi la",
+  west: "goét",
+  worldhotels: "guôn hô teo",
+};
+
+/** Chữ viết hoa toàn bộ dễ bị đọc từng chữ cái nên đổi về chữ thường; giữ nguyên
+    chữ viết tắt không có nguyên âm (TTTM), mã có số (A3) và chữ cái đứng riêng (khu B) */
+const toReadable = (word: string) =>
+  /^[^\d]{2,}$/.test(word) && /[aeiouy]/i.test(word.normalize("NFD")) ? word.toLowerCase() : word;
+
+/** Đổi chữ hiển thị thành câu cho giọng tiếng Việt đọc */
+export const pronounce = (text: string) =>
+  text.replace(/[\p{L}\p{M}\d]+/gu, (word) => PRONUNCIATION[word.toLowerCase()] ?? toReadable(word));

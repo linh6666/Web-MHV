@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NotificationExtension } from "../../../extension/NotificationExtension";
 import type { BoardItem } from "../NightBoard";
+import type { NotifySent } from "../SentNotice";
 
 export interface LightCommand {
   id: number | string;
@@ -16,10 +17,11 @@ interface Options {
   enabled: boolean;
   /** Nhấp lại mục đang chạy thì chỉ bỏ chọn, không gửi lệnh */
   toggle?: boolean;
+  onSent: NotifySent;
 }
 
 /** Danh sách lệnh đèn, mỗi lúc chỉ một lệnh đang chạy (hiệu ứng, chế độ chiếu sáng) */
-export function useLightCommands(commands: LightCommand[], { projectId, enabled, toggle }: Options) {
+export function useLightCommands(commands: LightCommand[], { projectId, enabled, toggle, onSent }: Options) {
   const [active, setActive] = useState<LightCommand | null>(null);
   const [pendingId, setPendingId] = useState<LightCommand["id"] | null>(null);
   const requestRef = useRef(0);
@@ -48,7 +50,10 @@ export function useLightCommands(commands: LightCommand[], { projectId, enabled,
     setPendingId(command.id);
     try {
       await command.send(projectId);
-      if (request === requestRef.current) setActive(command);
+      if (request === requestRef.current) {
+        setActive(command);
+        onSent(command.label);
+      }
     } catch {
       if (request === requestRef.current) {
         NotificationExtension.Fails(`Không gửi được lệnh "${command.label}" tới mô hình.`);

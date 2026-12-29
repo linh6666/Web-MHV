@@ -12,11 +12,13 @@ import {
   IconChevronRight,
   IconLogout,
   IconMaximize,
+  IconMenu2,
   IconMinimize,
   IconPlayerPlayFilled,
   IconPower,
   IconSunHigh,
   IconUser,
+  IconX,
 } from "@tabler/icons-react";
 import { getListProjectControl } from "../../api/apigetlistProjectControl";
 import { createON } from "../../api/apiON";
@@ -35,11 +37,14 @@ import LoginModal from "./LoginModal";
 import LogoutModal from "./LogoutModal";
 import Mappings from "./Mappings";
 import ProjectList from "./ProjectList";
+import SentNotice, { useSentNotice } from "./SentNotice";
 import SideList from "./SideList";
+import Speaker from "./Speaker";
 import type { Project } from "./data/projectData";
 import { useAccount } from "./data/useAccount";
 import { useAmenities } from "./data/useAmenities";
 import { LIGHT_EFFECTS, LIGHT_MODES, sendFilmEffect } from "./data/lightCommands";
+import { useLandscapeDesktop } from "./data/useLandscapeDesktop";
 import { useLightCommands } from "./data/useLightCommands";
 import { useMappings } from "./data/useMappings";
 import { useProjectTree } from "./data/useProjectTree";
@@ -131,6 +136,7 @@ const fetchProjectId = async (token: string): Promise<string | null> => {
 };
 
 export default function ModelControl() {
+  useLandscapeDesktop();
   const router = useRouter();
   const view = useSearchParams().get("view");
   /** Màn hình con đang mở; không có thì là trang giới thiệu */
@@ -146,12 +152,23 @@ export default function ModelControl() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(true);
   const [projects, setProjects] = useState<Project[] | null>(null);
-  const tree = useProjectTree(projectId);
+  const { notice, notify, notifyOpened } = useSentNotice();
+  const tree = useProjectTree(projectId, notify);
   const { reset: resetTree } = tree;
-  const amenities = useAmenities(projectId, showAmenities);
-  const effects = useLightCommands(LIGHT_EFFECTS, { projectId, enabled: showEffects });
-  const modes = useLightCommands(LIGHT_MODES, { projectId, enabled: showModes, toggle: true });
+  const amenities = useAmenities(projectId, showAmenities, notify);
+  const effects = useLightCommands(LIGHT_EFFECTS, {
+    projectId,
+    enabled: showEffects,
+    onSent: notify,
+  });
+  const modes = useLightCommands(LIGHT_MODES, {
+    projectId,
+    enabled: showModes,
+    toggle: true,
+    onSent: notify,
+  });
   const commandRunning = Boolean(effects.active || modes.active);
+  const modeId = modes.active?.id;
   const mappings = useMappings(projectId, showMappings);
   /** Thư mục ảnh đang mở trong thư viện */
   const [folder, setFolder] = useState<string | null>(null);
@@ -173,8 +190,15 @@ export default function ModelControl() {
   const [pendingItem, setPendingItem] = useState<MenuItem | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [power, setPower] = useState<"on" | "off" | null>(null);
+  // Chỉ là hiển thị, không gọi API: đăng nhập rồi thì ON sáng sẵn cho tới khi tắt
+  // toàn bộ đèn (nút OFF hoặc chế độ "Sáng", cùng một lệnh)
+  const lightsOff = power === "off";
+  const lightsOn = !lightsOff && (power === "on" || accountName !== null);
   const [sending, setSending] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  /** Điện thoại: menu là ngăn kéo mở bằng nút "Menu" */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const screenRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -202,8 +226,8 @@ export default function ModelControl() {
 
   // Hiệu ứng, chế độ chiếu sáng thay cho lệnh bật/tắt toàn bộ đèn trước đó
   useEffect(() => {
-    if (commandRunning) setPower(null);
-  }, [commandRunning]);
+    if (commandRunning) setPower(modeId === "morning" ? "off" : null);
+  }, [commandRunning, modeId]);
 
   // Mở thẳng bằng đường dẫn khi chưa đăng nhập thì hỏi đăng nhập trước
   useEffect(() => {
@@ -212,6 +236,25 @@ export default function ModelControl() {
     if (!showGuide) setReading(false);
     if (viewItem && !getValidToken()) setPendingItem(viewItem);
   }, [showProjects, showGallery, showGuide, viewItem, resetTree]);
+
+  // Điện thoại: chọn xong thì đóng ngăn menu để thấy nội dung vừa mở
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [view, folder, tree.project, tree.item, tree.unit, amenities.group, amenities.item]);
+
+  // Điện thoại cuộn cả trang nên sang màn hình khác phải về đầu trang
+  useEffect(() => {
+    screenRef.current?.scrollTo(0, 0);
+  }, [view, folder, reading]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   const requireProject = (id = projectId): string | null => {
     if (!id) {
@@ -230,6 +273,7 @@ export default function ModelControl() {
     if (!id || run !== filmRun.current) return;
     try {
       await sendFilmEffect(id);
+      notify("Phim dự án");
       setPower(null);
       effects.clear();
       modes.clear();
@@ -248,6 +292,7 @@ export default function ModelControl() {
     } else if (item.panel) {
       if (panel !== item.panel && !requireProject(currentId)) return;
       setPanel(panel === item.panel ? null : item.panel);
+      if (panel !== item.panel) notifyOpened(item.label);
     } else if (item.view) {
       if (!item.offline && !requireProject(currentId)) return;
       setPanel(null);
@@ -256,13 +301,16 @@ export default function ModelControl() {
       setFolder(null);
       setReading(false);
       if (viewItem !== item) router.push(`${HOME_PATH}?view=${item.view}`);
+      notifyOpened(item.label);
     } else {
       setPanel(null);
       if (viewItem) router.push(HOME_PATH);
+      notifyOpened(item.label);
     }
   };
 
   const handleMenu = (item: MenuItem) => {
+    setMenuOpen(false);
     // "Giới thiệu dự án" chính là trang này nên không cần đăng nhập
     const needsLogin = Boolean(item.panel || item.view || item.film || item.power);
     if (needsLogin && !getValidToken()) {
@@ -328,6 +376,7 @@ export default function ModelControl() {
       if (!id) return;
       await (next === "on" ? createON : createOFF)({ project_id: id });
       setPower(next);
+      notify(next === "on" ? "Bật toàn bộ đèn" : "Tắt toàn bộ đèn");
       // Ngược lại, bật/tắt toàn bộ đèn thay cho hiệu ứng, chế độ đang chạy
       effects.clear();
       modes.clear();
@@ -349,7 +398,13 @@ export default function ModelControl() {
   };
 
   return (
-    <div className={styles.screen} data-collapsed={collapsed || undefined}>
+    <div
+      ref={screenRef}
+      className={styles.screen}
+      data-collapsed={collapsed || undefined}
+      data-view={viewItem?.view}
+      data-menu={menuOpen || undefined}
+    >
       <section className={styles.stage} data-view={viewItem?.view}>
         {viewItem ? (
           <>
@@ -404,6 +459,7 @@ export default function ModelControl() {
                   type="button"
                   className={styles.hotspot}
                   data-side={spot.side}
+                  data-low-side={spot.lowSide}
                   style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
                   onClick={() => handleHotspot(spot.layer2)}
                 >
@@ -443,9 +499,14 @@ export default function ModelControl() {
         )}
 
         <div className={styles.toolbar}>
-          <button type="button" className={styles.tool} onClick={toggleFullscreen}>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label={fullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+            onClick={toggleFullscreen}
+          >
             {fullscreen ? <IconMinimize size={16} /> : <IconMaximize size={16} />}
-            {fullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+            <span className={styles.toolLabel}>{fullscreen ? "Thu nhỏ" : "Toàn màn hình"}</span>
           </button>
           {/* Đăng nhập rồi thì hiện tên và mở trang tài khoản, như header chung */}
           {accountName ? (
@@ -467,11 +528,23 @@ export default function ModelControl() {
               Quản trị
             </button>
           )}
-          <Link href="/" className={styles.tool} onClick={handleExit}>
+          <Link href="/" className={styles.tool} aria-label="Thoát" onClick={handleExit}>
             <IconLogout size={16} />
-            Thoát
+            <span className={styles.toolLabel}>Thoát</span>
           </Link>
+          <button
+            type="button"
+            className={`${styles.tool} ${styles.menuButton}`}
+            aria-expanded={menuOpen}
+            aria-controls="model-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? <IconX size={18} /> : <IconMenu2 size={18} />}
+            Menu
+          </button>
         </div>
+
+        <Speaker notice={notice} silent={film !== null} />
 
         {film && <Film lit={film === "lit"} onClose={closeFilm} />}
       </section>
@@ -487,13 +560,17 @@ export default function ModelControl() {
         </button>
       )}
 
+      {menuOpen && (
+        <div className={styles.backdrop} aria-hidden="true" onClick={() => setMenuOpen(false)} />
+      )}
+
       <aside className={styles.sidebar} hidden={collapsed}>
         <div className={styles.brand}>
           <Image src="/logo.png" alt="Mô Hình Việt" width={172} height={138} />
         </div>
 
         {/* Chọn mục khác ở menu thì đóng phim; bấm lại nút phim cũng là đóng */}
-        <div className={styles.body} onClickCapture={handleBodyClick}>
+        <div id="model-menu" className={styles.body} onClickCapture={handleBodyClick}>
           <nav aria-label="Chức năng mô hình">
             <ol className={styles.menu}>
               {MENU.map((item, index) => {
@@ -574,7 +651,7 @@ export default function ModelControl() {
           <span>Đèn mô hình</span>
           <button
             type="button"
-            aria-pressed={power === "on"}
+            aria-pressed={lightsOn}
             disabled={sending}
             onClick={() => handleMenu(ON_ITEM)}
           >
@@ -582,7 +659,7 @@ export default function ModelControl() {
           </button>
           <button
             type="button"
-            aria-pressed={power === "off"}
+            aria-pressed={lightsOff}
             disabled={sending}
             onClick={() => handleMenu(OFF_ITEM)}
           >
@@ -604,6 +681,8 @@ export default function ModelControl() {
           </div>
         )}
       </aside>
+
+      <SentNotice notice={notice} />
 
       <LoginModal
         opened={pendingItem !== null}

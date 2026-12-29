@@ -92,10 +92,10 @@
 }
 
 /* iPad dọc, điện thoại: cả trang cuộn */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .view {
     position: static;
-    padding: 124px 16px 20px;
+    padding: 64px 16px 20px;
     overflow: visible;
   }
 
@@ -117,5 +117,22 @@
   .folders {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: 180px;
+  }
+}
+
+/* Điện thoại xoay ngang */
+@media (max-height: 500px) {
+  .folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 170px;
+  }
+
+  .photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .photos .tile:first-child {
+    grid-area: auto;
+    aspect-ratio: 3 / 2;
   }
 }

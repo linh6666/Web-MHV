@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createNodeAttribute } from "../../../api/apifiterutilities";
 import { NotificationExtension } from "../../../extension/NotificationExtension";
+import type { NotifySent } from "../SentNotice";
 import { codesOf, normalize, text, type Row } from "./projectData";
 
 export interface AmenityItem {
@@ -60,7 +61,7 @@ const groupsOf = (rows: Row[]): AmenityGroup[] =>
  * một lần mỗi khi chọn nhóm (cũng là lệnh bật đèn nhóm đó trên mô hình).
  * Chọn hạng mục bên trong nhóm chỉ đổi hiển thị, không gửi lệnh.
  */
-export function useAmenities(projectId: string | null, enabled: boolean) {
+export function useAmenities(projectId: string | null, enabled: boolean, onSent: NotifySent) {
   const [groups, setGroups] = useState<AmenityGroup[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -108,9 +109,9 @@ export function useAmenities(projectId: string | null, enabled: boolean) {
         project_id: projectId,
         filters: [LAYER1, { label: "layer2", values: [next.label] }],
       });
-      if (id === requestRef.current && Array.isArray(response?.data)) {
-        setCodes(shapeKeys(response.data));
-      }
+      if (id !== requestRef.current) return;
+      if (Array.isArray(response?.data)) setCodes(shapeKeys(response.data));
+      onSent(next.label);
     } catch {
       if (id === requestRef.current) {
         NotificationExtension.Fails("Không gửi được lệnh sáng đèn tiện ích tới mô hình.");

@@ -8,6 +8,7 @@ import type { AmenityGroup, AmenityState } from "../data/useAmenities";
 import list from "../FeaturedProjects/FeaturedProjects.module.css";
 import project from "../ProjectDetail/ProjectDetail.module.css";
 import type { Label } from "./AmenityMap";
+import { MOBILE_QUERY } from "../data/media";
 import styles from "./Amenities.module.css";
 
 interface GroupPanelProps {
@@ -46,7 +47,7 @@ export default function GroupPanel({ amenities, group, labels }: GroupPanelProps
 
   // Trên iPad dọc và điện thoại, menu nằm dưới nên phải cuộn lên phần thông tin
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [group.label]);

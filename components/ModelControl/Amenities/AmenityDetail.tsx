@@ -13,6 +13,7 @@ import { usePhotos } from "../data/usePhotos";
 import PhotoHero, { usePhotoView } from "../PhotoHero";
 import PlanPicture from "../PlanPicture";
 import shared from "../ItemDetail/ItemDetail.module.css";
+import { MOBILE_QUERY } from "../data/media";
 import styles from "./Amenities.module.css";
 
 interface AmenityDetailProps {
@@ -36,7 +37,7 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
 
   // Trên iPad dọc và điện thoại, menu nằm dưới nên phải cuộn lên phần chi tiết
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [detail.label]);

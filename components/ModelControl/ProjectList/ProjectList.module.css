@@ -147,8 +147,46 @@
   font-size: 11px;
 }
 
+/* Màn hình thấp: thu nhỏ cùng menu (ModelControl.module.css) */
+@media (max-height: 860px) and (min-width: 901px) {
+  .section {
+    min-height: 130px;
+    margin: 10px 0;
+  }
+
+  .title {
+    margin-bottom: 6px;
+  }
+
+  .list {
+    gap: 4px;
+  }
+
+  .toggle {
+    min-height: clamp(26px, 4vh, 34px);
+    padding-block: 3px;
+  }
+
+  .items button {
+    min-height: clamp(24px, 3.7vh, 31px);
+    padding-block: 2px;
+  }
+
+  .section .toggle {
+    font-size: clamp(11.5px, 1.7vh, 13px);
+  }
+
+  .section .items button {
+    font-size: clamp(11px, 1.6vh, 12px);
+  }
+
+  .note {
+    display: none;
+  }
+}
+
 /* iPad dọc, điện thoại: cả trang cuộn nên không cần cuộn riêng */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .list {
     overflow: visible;
   }

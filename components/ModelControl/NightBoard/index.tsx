@@ -34,7 +34,7 @@ interface NightBoardProps {
   placeholder?: ReactNode;
 }
 
-/** Mặt bằng ban đêm và danh sách đánh số (hiệu ứng ánh sáng, mapping, chế độ chiếu sáng) */
+/** Mặt bằng tổng thể và danh sách đánh số (hiệu ứng ánh sáng, mapping, chế độ chiếu sáng) */
 export default function NightBoard({
   title,
   badge,
@@ -49,7 +49,7 @@ export default function NightBoard({
 
   return (
     <div className={list.view}>
-      <div className={`${list.card} ${styles.card}`}>
+      <div className={list.card}>
         <div
           className={`${list.picture} ${list.plan} ${styles.plan}`}
           data-running={running}

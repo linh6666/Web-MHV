@@ -19,6 +19,12 @@
   font-weight: 600;
 }
 
+@media (max-width: 900px), (max-height: 500px) {
+  .back {
+    min-height: 40px;
+  }
+}
+
 .back:hover {
   background: var(--base-dark);
 }
@@ -443,18 +449,17 @@
 }
 
 /* iPad dọc, điện thoại: xếp dọc và cuộn cùng trang */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .screen {
     position: static;
     display: flex;
     flex-direction: column;
-    padding-top: 60px;
   }
 
   .nav {
     position: static;
     order: -1;
-    padding: 8px 16px 12px;
+    padding: 10px 16px;
     scroll-margin-top: 0;
   }
 
@@ -462,6 +467,7 @@
     flex: 1;
     min-width: 0;
     max-width: none;
+    font-size: 16px; /* nhỏ hơn thì iPhone tự phóng to trang khi chạm */
   }
 
   .hero {
@@ -511,5 +517,13 @@
 
   .location {
     display: block;
+  }
+}
+
+/* Điện thoại xoay ngang: trọn ảnh vừa một màn hình */
+@media (max-height: 500px) {
+  .hero {
+    aspect-ratio: auto;
+    height: calc(100dvh - 178px);
   }
 }

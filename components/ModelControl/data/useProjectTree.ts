@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { createNodeAttribute } from "../../../api/apifilter";
 import { NotificationExtension } from "../../../extension/NotificationExtension";
+import type { NotifySent } from "../SentNotice";
 import type { Project, Row } from "./projectData";
 
 interface TreeState {
@@ -28,7 +29,7 @@ const EMPTY: TreeState = {
  * Mỗi lần mở là một lần gọi API như các trang cũ: vừa lấy dữ liệu, vừa bật đèn
  * phần đang chọn trên mô hình.
  */
-export function useProjectTree(projectId: string | null) {
+export function useProjectTree(projectId: string | null, onSent: NotifySent) {
   const [tree, setTree] = useState<TreeState>(EMPTY);
   const requestRef = useRef(0);
 
@@ -63,7 +64,9 @@ export function useProjectTree(projectId: string | null) {
     setTree({ ...EMPTY, project });
     try {
       const projectRows = await request(project.layer2);
-      if (projectRows) setTree({ ...EMPTY, project, projectRows });
+      if (!projectRows) return;
+      setTree({ ...EMPTY, project, projectRows });
+      onSent(project.label);
     } catch {
       setTree({ ...EMPTY, project, failed: true });
     }
@@ -75,7 +78,9 @@ export function useProjectTree(projectId: string | null) {
     setTree(next);
     try {
       const rows = await request(project.layer2, item);
-      if (rows) setTree({ ...next, rows });
+      if (!rows) return;
+      setTree({ ...next, rows });
+      onSent(item, project.label);
     } catch {
       setTree({ ...next, failed: true });
     }
@@ -87,6 +92,7 @@ export function useProjectTree(projectId: string | null) {
     try {
       const rows = await request(project.layer2, item, name);
       if (!rows) return;
+      onSent(name, item, project.label);
       if (rows.length === 0) NotificationExtension.Info("Chưa có thông tin cho mục này.");
       else setTree((current) => ({ ...current, unit: rows[0] }));
     } catch {

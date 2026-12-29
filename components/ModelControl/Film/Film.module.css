@@ -59,9 +59,11 @@
   background: var(--base);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .film {
     position: fixed;
+    inset: 60px 0 58px; /* chừa thanh công cụ và nút đèn */
+    z-index: 5;
   }
 
   .state {
@@ -70,5 +72,13 @@
 
   .close {
     right: 12px;
+  }
+}
+
+/* Điện thoại dọc: YouTube xuống dòng tên video nên phải thấp hơn nữa */
+@media (max-width: 600px) and (min-height: 501px) {
+  .state,
+  .close {
+    top: 116px;
   }
 }

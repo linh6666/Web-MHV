@@ -1,0 +1,37 @@
+.speaker {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4; /* dưới khung xem ảnh và phim */
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(243, 211, 195, 0.7);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e9b9a3, #a9694f);
+  box-shadow: 0 2px 10px rgba(16, 34, 46, 0.5);
+}
+
+.speaker svg {
+  color: var(--ink);
+}
+
+.speaker[data-off] {
+  background: var(--base-dark);
+}
+
+.speaker[data-off] svg {
+  color: var(--copper-light);
+}
+
+/* Điện thoại, iPad dọc: ngay trên hàng ON/OFF ghim ở đáy, nằm bên phải để
+   không che số thứ tự của menu */
+@media (max-width: 900px), (max-height: 500px) {
+  .speaker {
+    position: fixed;
+    bottom: 70px;
+    right: 12px;
+    left: auto;
+  }
+}

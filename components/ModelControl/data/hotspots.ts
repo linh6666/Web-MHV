@@ -9,6 +9,8 @@ export interface Hotspot {
   x: number;
   y: number;
   side: "top" | "bottom" | "right" | "left";
+  /** Phía đặt nhãn khi khung ảnh thấp, để không nằm dưới hàng nút phía trên */
+  lowSide?: "left";
 }
 
 export const HOTSPOTS: Hotspot[] = [
@@ -36,7 +38,7 @@ export const HOTSPOTS: Hotspot[] = [
     side: "left",
   },
   { layer2: "SUNSHINE GOLDEN RIVER", label: "Sunshine Golden River", x: 51.4, y: 15, side: "left" },
-  { layer2: "SUNSHINE RIVERSIDE", label: "Sunshine Riverside", x: 59.4, y: 10.5, side: "right" },
+  { layer2: "SUNSHINE RIVERSIDE", label: "Sunshine Riverside", x: 59.4, y: 10.5, side: "right", lowSide: "left" },
   { layer2: "GOLF APARTMENT", label: "Golf Apartment", x: 61.2, y: 30, side: "bottom" },
   { layer2: "NOBLE WEST LAKE HA NOI", label: "Noble West Lake Hà Nội", x: 74.6, y: 18, side: "bottom" },
 ];

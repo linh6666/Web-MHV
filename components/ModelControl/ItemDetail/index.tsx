@@ -18,6 +18,7 @@ import {
 } from "../data/projectData";
 import { usePhotos } from "../data/usePhotos";
 import type { ProjectTree } from "../data/useProjectTree";
+import { MOBILE_QUERY } from "../data/media";
 import styles from "./ItemDetail.module.css";
 
 const DIRECTIONS: Record<string, string> = {
@@ -88,7 +89,7 @@ export default function ItemDetail({
 
   // Trên iPad dọc và điện thoại, menu nằm dưới nên phải cuộn lên phần chi tiết
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [item, unit]);

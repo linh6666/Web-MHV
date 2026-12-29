@@ -9,6 +9,7 @@ import { countLabel, itemRows, itemsOf, normalize, rangeOf, text } from "../data
 import type { ProjectTree } from "../data/useProjectTree";
 import list from "../FeaturedProjects/FeaturedProjects.module.css";
 import shared from "../ItemDetail/ItemDetail.module.css";
+import { MOBILE_QUERY } from "../data/media";
 import styles from "./ProjectDetail.module.css";
 
 interface Point {
@@ -65,7 +66,7 @@ export default function ProjectDetail({ tree, number, marker }: ProjectDetailPro
 
   // Trên iPad dọc và điện thoại, menu nằm dưới nên phải cuộn lên phần thông tin
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches) {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [project?.key]);

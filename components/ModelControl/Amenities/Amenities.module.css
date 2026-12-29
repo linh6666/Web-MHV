@@ -124,7 +124,7 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .about.about {
     max-width: none;
     padding-top: 0;

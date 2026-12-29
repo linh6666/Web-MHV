@@ -38,15 +38,6 @@
   container-type: size;
 }
 
-/* Hiệu ứng ánh sáng, mapping, chế độ chiếu sáng: nền tối như ban đêm */
-.stage:is(
-    [data-view="hieu-ung-anh-sang"],
-    [data-view="mapping"],
-    [data-view="che-do-chieu-sang"]
-  ) {
-  background: var(--ink);
-}
-
 /* Ảnh phủ kín khung, không có lớp tối. Phần bị cắt là sông phía trên
    và vùng cây phía dưới; điểm chạm luôn đi theo tỉ lệ của ảnh. */
 .map {
@@ -133,6 +124,13 @@
   transform: translateY(-50%);
 }
 
+@container (max-width: 1250px) and (max-height: 720px) {
+  .hotspot[data-low-side="left"] .hotspotLabel {
+    right: 40px;
+    left: auto;
+  }
+}
+
 /* ===== Thanh công cụ ===== */
 .toolbar {
   position: absolute;
@@ -173,6 +171,12 @@
   overflow: hidden;
   max-width: 180px;
   text-overflow: ellipsis;
+}
+
+/* Chỉ dùng trên điện thoại, iPad dọc */
+.menuButton,
+.backdrop {
+  display: none;
 }
 
 .tool:hover {
@@ -231,7 +235,7 @@
 
 .heading {
   position: absolute;
-  bottom: 109px; /* ngay trên hàng số liệu */
+  bottom: 133px; /* ngay trên hàng số liệu */
   left: 48px;
 }
 
@@ -264,7 +268,7 @@
 
 .stats {
   position: absolute;
-  bottom: 32px;
+  bottom: 56px; /* chừa góc dưới cho nút loa */
   left: 48px;
   display: flex;
 }
@@ -526,7 +530,7 @@
   }
 
   .heading {
-    bottom: 32px;
+    bottom: 56px;
   }
 }
 
@@ -537,14 +541,40 @@
   background-color: var(--base);
 }
 
-/* Màn hình thấp (iPad ngang, laptop) */
-@media (max-height: 800px) and (min-width: 901px) {
+/* Màn hình thấp (laptop, iPad ngang, điện thoại xoay ngang): menu thu nhỏ dần
+   theo chiều cao để danh sách bên dưới còn chỗ */
+@media (max-height: 860px) and (min-width: 901px) {
   .brand {
-    height: 92px;
+    height: clamp(58px, 11.5vh, 100px);
   }
 
   .brand img {
-    height: 72px;
+    height: clamp(48px, 9.4vh, 80px);
+  }
+
+  .body {
+    padding-block: 4px 12px;
+  }
+
+  .screen .menuItem {
+    min-height: clamp(24px, 4vh, 36px);
+    font-size: clamp(11.5px, 1.7vh, 13px);
+  }
+
+  .screen .film {
+    min-height: clamp(40px, 6.4vh, 54px);
+    padding-block: 4px;
+    font-size: clamp(13px, 1.9vh, 15px);
+  }
+
+  .film span {
+    width: clamp(28px, 4.6vh, 38px);
+    height: clamp(28px, 4.6vh, 38px);
+  }
+
+  .power,
+  .expand {
+    height: clamp(44px, 7vh, 58px);
   }
 
   .hint {
@@ -602,67 +632,187 @@
   }
 }
 
-/* iPad dọc và điện thoại: ảnh ở trên, menu ở dưới */
-@media (max-width: 900px) {
+/* iPad dọc và điện thoại: thanh công cụ ghim trên, nút đèn ghim dưới, nội dung
+   cuộn ở giữa. Trang giới thiệu có menu ngay dưới ảnh, các màn hình khác thì
+   menu là ngăn kéo bên phải. Cùng điều kiện với data/media.ts */
+@media (max-width: 900px), (max-height: 500px) {
   .screen,
   .screen[data-collapsed] {
+    --bar: 60px;
+    --dock: 58px;
+
     display: block;
+    padding: var(--bar) 0 var(--dock);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: calc(var(--bar) + 10px);
   }
 
-  /* Thanh công cụ + trọn ảnh + dải tên dự án */
+  .screen[data-menu] {
+    overflow: hidden;
+  }
+
   .stage {
-    height: calc(60px + 100vw * 1032 / 1720 + 116px);
-  }
-
-  .stage[data-view] {
-    height: auto;
+    --map: 100vw;
     container-type: normal;
   }
 
+  .stage[data-view] {
+    overflow: visible;
+  }
+
+  .map {
+    --w: var(--map);
+    top: 0;
+    left: 0;
+  }
+
   .viewHeader {
-    top: 68px;
+    top: 10px;
     left: 16px;
   }
 
   .toolbar {
+    position: fixed;
     top: 0;
     right: 0;
     left: 0;
+    z-index: 7;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    height: 60px;
-    padding: 0 12px;
+    height: var(--bar);
+    padding: 0 12px 0 84px;
+    border-bottom: 1px solid var(--line);
     background: var(--base);
   }
 
   .tool {
-    padding: 0 10px;
+    padding: 0 12px;
   }
 
-  .description,
-  .stats,
-  .collapse {
+  .screen[data-view] .menuButton {
+    display: inline-flex;
+    flex: none;
+    border-color: #fff;
+    background: #fff;
+    color: var(--base-dark);
+  }
+
+  .maker,
+  .collapse,
+  .expand {
     display: none !important;
   }
 
-  .heading {
-    top: calc(60px + 100vw * 1032 / 1720 + 20px);
-    left: 20px;
+  /* Dưới ảnh: tên dự án, mô tả, hàng số liệu */
+  .intro {
+    position: static;
+    padding: calc(var(--map) * 1032 / 1720 + 20px) 20px 18px;
+    text-shadow: none;
+  }
+
+  .heading,
+  .stats {
+    position: static;
+  }
+
+  .eyebrow {
+    color: var(--copper-light);
+    font-size: 11px;
   }
 
   .title {
-    font-size: 40px;
+    margin: 4px 0 12px;
+    font-size: 44px;
   }
 
-  .sidebar {
+  .description {
+    max-width: 560px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .stats {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--copper-light);
+  }
+
+  .stats > div {
+    flex: 1;
+    padding: 0 0 0 14px;
+    border-color: var(--line);
+  }
+
+  .stats dd {
+    font-size: 24px;
+  }
+
+  .stats dt {
+    font-size: 11px;
+  }
+
+  .sidebar,
+  .sidebar[hidden] {
+    display: block;
     border-left: 0;
+  }
+
+  .screen[data-view] .sidebar {
+    display: contents;
+  }
+
+  /* Logo nằm ở góc trái thanh công cụ */
+  .brand {
+    position: fixed;
+    top: 0;
+    left: 12px;
+    z-index: 8;
+    height: var(--bar);
+    border: 0;
+  }
+
+  .brand img {
+    height: 50px;
+  }
+
+  .body {
+    padding: 4px 20px 20px;
+  }
+
+  .screen[data-view] .body {
+    position: fixed;
+    top: var(--bar);
+    right: 0;
+    bottom: var(--dock);
+    z-index: 7;
+    width: min(340px, 86vw);
+    border-left: 1px solid var(--line);
+    background: var(--base);
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform 0.25s ease, visibility 0.25s;
+  }
+
+  .screen[data-menu] .body {
+    visibility: visible;
+    transform: none;
+  }
+
+  .screen[data-menu] .backdrop {
+    position: fixed;
+    inset: var(--bar) 0 var(--dock);
+    z-index: 6;
+    display: block;
+    background: rgba(16, 34, 46, 0.6);
   }
 
   /* Giữ dòng menu đủ cao để dễ chạm */
   .screen .menuItem {
     min-height: 44px;
+    font-size: 14px;
   }
 
   .film {
@@ -670,17 +820,76 @@
   }
 
   .power {
-    position: sticky;
+    position: fixed;
+    right: 0;
     bottom: 0;
+    left: 0;
+    z-index: 7;
     grid-template-columns: 1fr 88px 88px;
+    height: var(--dock);
     background: var(--base);
+  }
+
+  /* Bảng lọc phủ vùng giữa hai thanh ghim */
+  .screen .filter > div {
+    position: fixed;
+    inset: auto 12px calc(var(--dock) + 12px);
+    z-index: 9;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--bar) - var(--dock) - 24px);
+    transform: none;
+  }
+
+  .filter [class*="filterScroll"] {
+    max-height: none;
   }
 }
 
-/* Điện thoại: ảnh nhỏ nên thu gọn nhãn */
-@media (max-width: 600px) {
+/* Điện thoại: nút phụ chỉ còn biểu tượng, nhãn trên ảnh thu gọn */
+@media (max-width: 600px), (max-height: 500px) {
+  .toolLabel {
+    display: none;
+  }
+
   .hotspotLabel {
     padding: 2px 5px;
     font-size: 9px;
+  }
+}
+
+/* Cửa sổ thấp: trang giới thiệu để ảnh bên trái, menu bên phải. Điện thoại xoay
+   ngang thì dùng bố cục máy tính thu nhỏ (data/useLandscapeDesktop.ts) */
+@media (max-height: 500px) {
+  .screen:not([data-view]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .screen:not([data-view]) .stage {
+    --map: min(56vw, (100dvh - 118px) * 1720 / 1032);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: var(--map);
+    height: calc(var(--map) * 1032 / 1720);
+  }
+
+  .intro {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen[data-view] .body {
+    transition: none;
+  }
+}
+
+/* Điện thoại rất hẹp: tên chỉ còn một, hai chữ nên để biểu tượng */
+@media (max-width: 380px) {
+  .screen[data-view] .account span {
+    display: none;
   }
 }
