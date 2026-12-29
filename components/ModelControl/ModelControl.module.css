@@ -41,13 +41,27 @@
 /* Ảnh phủ kín khung, không có lớp tối. Phần bị cắt là sông phía trên
    và vùng cây phía dưới; điểm chạm luôn đi theo tỉ lệ của ảnh. */
 .map {
-  --w: max(100cqw, 100cqh * 1720 / 1032);
+  /* Điểm chạm trải từ 15.6% đến 74.6% bề ngang ảnh: khung hẹp thì chỉ phóng ảnh
+     tới mức vẫn thấy đủ mọi điểm và nhãn, phần dưới chuyển dần sang màu nền */
+  --w: max(100cqw, min(100cqh * 1720 / 1032, (100cqw - 185px) / 0.59));
   --h: calc(var(--w) * 1032 / 1720);
   position: absolute;
-  top: calc((100cqh - var(--h)) * 0.35);
-  left: calc((100cqw - var(--w)) * 0.4);
+  /* Ảnh thấp hơn khung thì hạ xuống một chút để nhãn không chạm hàng nút */
+  top: min(24px, (100cqh - var(--h)) * 0.35);
+  left: clamp(100cqw - var(--w), 50cqw - var(--w) * 0.451, 0px);
   width: var(--w);
   height: var(--h);
+}
+
+/* Hai mép trên, dưới chuyển dần sang màu nền; chỉ hiện khi ảnh không phủ hết
+   chiều cao khung (ngược lại thì chiều cao là 0) */
+.map:not(.spots)::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+  background:
+    linear-gradient(var(--base), transparent) top / 100% clamp(0px, 100cqh - var(--h), 60px) no-repeat,
+    linear-gradient(transparent, var(--base)) bottom / 100% clamp(0px, (100cqh - var(--h)) * 3, 180px) no-repeat;
 }
 
 .spots {
@@ -124,7 +138,7 @@
   transform: translateY(-50%);
 }
 
-@container (max-width: 1250px) and (max-height: 720px) {
+@container (max-width: 1250px) and (max-height: 720px) and (min-aspect-ratio: 5/4) {
   .hotspot[data-low-side="left"] .hotspotLabel {
     right: 40px;
     left: auto;
@@ -615,25 +629,10 @@
   }
 }
 
-/* Khung gần vuông hoặc dọc (iPad, điện thoại): ảnh hiện trọn,
-   chữ nằm ở dải màu bên dưới thay vì đè lên ảnh. */
-@container (max-aspect-ratio: 3/2) {
-  .map {
-    --w: 100cqw;
-    top: 60px;
-    left: 0;
-  }
-
-  /* Dải dưới ảnh quá thấp thì kéo chữ lên để không bị cắt ở đáy */
-  .heading,
-  .stats {
-    top: min(60px + 100cqw * 1032 / 1720 + 20px, 100cqh - 155px);
-    bottom: auto;
-  }
-
-  .stats {
-    right: 28px;
-    left: auto;
+/* Khung dọc: phần dưới ảnh đủ chỗ nên hiện lại đoạn mô tả */
+@container (max-aspect-ratio: 1/1) and (min-height: 850px) {
+  .description {
+    display: block;
   }
 }
 
@@ -670,6 +669,10 @@
     --w: var(--map);
     top: 0;
     left: 0;
+  }
+
+  .map:not(.spots)::after {
+    display: none;
   }
 
   .viewHeader {
