@@ -1,0 +1,32 @@
+.notice {
+  display: none;
+}
+
+/* Chỉ máy cảm ứng cỡ điện thoại, iPad (iPad Pro lớn nhất rộng 1032px khi cầm dọc);
+   cửa sổ hẹp trên máy tính và màn hình cảm ứng lớn đặt dọc không bị chặn */
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .notice {
+    position: fixed;
+    inset: 0;
+    z-index: 10000; /* trên cả hộp đăng nhập và thông báo */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    padding: 24px;
+    background: #1d3848;
+    color: #fff;
+    font-size: 17px;
+    text-align: center;
+    touch-action: none;
+  }
+
+  .notice svg {
+    fill: none;
+    stroke: #e9b9a3;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

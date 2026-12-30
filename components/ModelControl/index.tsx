@@ -38,6 +38,7 @@ import LoginModal from "./LoginModal";
 import LogoutModal from "./LogoutModal";
 import Mappings from "./Mappings";
 import ProjectList from "./ProjectList";
+import RotateNotice from "./RotateNotice";
 import SentNotice, { useSentNotice } from "./SentNotice";
 import SideList from "./SideList";
 import Speaker from "./Speaker";
@@ -770,6 +771,7 @@ export default function ModelControl() {
         onSuccess={handleLoginSuccess}
       />
       <LogoutModal opened={confirmLogout} onClose={() => setConfirmLogout(false)} />
+      <RotateNotice />
     </div>
   );
 }
