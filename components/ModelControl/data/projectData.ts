@@ -1,4 +1,4 @@
-import { HOTSPOTS } from "./hotspots";
+import { MAP_SPOTS } from "./hotspots";
 
 /** Một dòng dữ liệu trả về từ API node_attribute/filter */
 export type Row = Record<string, string | number | null | undefined>;
@@ -67,7 +67,7 @@ export const itemsOf = (rows: Row[]): ProjectItem[] => {
   );
 };
 
-const LABELS = new Map(HOTSPOTS.map((spot) => [normalize(spot.layer2), spot.label]));
+const LABELS = new Map(MAP_SPOTS.map((spot) => [normalize(spot.layer2), spot.label]));
 
 /** Danh sách công trình (layer2) */
 export const projectsOf = (rows: Row[]): Project[] => {

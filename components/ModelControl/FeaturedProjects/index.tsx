@@ -8,6 +8,7 @@ import { HOTSPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "../data/hotspots";
 import ItemDetail from "../ItemDetail";
 import { buildOverlay, planZoom, PlanFocus, zoomStyle, type Marker } from "../PlanPicture";
 import ProjectDetail from "../ProjectDetail";
+import { innerPoint } from "./innerPoint";
 import { placeLabels } from "./placeLabels";
 import { errorMessage } from "../data/errorMessage";
 import { loadRows } from "../data/loadRows";
@@ -42,7 +43,10 @@ export default function FeaturedProjects({
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<"plan" | "perspective">("plan");
   const [hovered, setHovered] = useState<string | null>(null);
+  /** Khung bao cả công trình, để phóng bản đồ tới */
   const [markers, setMarkers] = useState<Record<string, Marker>>({});
+  /** Tâm từng mảnh; công trình nằm ở nhiều chỗ thì mỗi mảnh một số giống nhau */
+  const [pieces, setPieces] = useState<Record<string, { x: number; y: number }[]>>({});
   const itemOpen = tree.item !== null;
   const selected = tree.project?.key ?? null;
   const showingAll = selected === null;
@@ -71,10 +75,11 @@ export default function FeaturedProjects({
     };
   }, [projectId, attempt, onLoaded, needsList, canEdit]);
 
-  const overlay = useMemo(
-    () => (projects ? { __html: buildOverlay(projects.map((project) => project.key)) } : null),
-    [projects]
-  );
+  // Mở thẳng một công trình từ trang giới thiệu thì chưa có danh sách, chỉ vẽ công trình đó
+  const overlay = useMemo(() => {
+    const keys = projects?.map((project) => project.key) ?? (selected ? [selected] : null);
+    return keys && { __html: buildOverlay(keys) };
+  }, [projects, selected]);
   // Đặt số thứ tự vào giữa hình của từng công trình (tính theo % nên không
   // phải đo lại khi đổi kích thước màn hình)
   useLayoutEffect(() => {
@@ -84,11 +89,17 @@ export default function FeaturedProjects({
     if (!frame.width || !frame.height) return;
 
     const bounds: Record<string, { l: number; t: number; r: number; b: number }> = {};
+    const centers: typeof pieces = {};
     box.querySelectorAll("[data-name]").forEach((shape) => {
       if (shape.tagName.toLowerCase() === "g") return;
       const key = normalize(shape.getAttribute("data-name") ?? "");
       const rect = shape.getBoundingClientRect();
       const old = bounds[key];
+      const point = innerPoint(shape);
+      (centers[key] ??= []).push({
+        x: ((point.x - frame.left) / frame.width) * 100,
+        y: ((point.y - frame.top) / frame.height) * 100,
+      });
       bounds[key] = {
         l: Math.min(old?.l ?? Infinity, rect.left),
         t: Math.min(old?.t ?? Infinity, rect.top),
@@ -96,6 +107,7 @@ export default function FeaturedProjects({
         b: Math.max(old?.b ?? -Infinity, rect.bottom),
       };
     });
+    setPieces(centers);
     setMarkers(
       Object.fromEntries(
         Object.entries(bounds).map(([key, { l, t, r, b }]) => [
@@ -173,18 +185,16 @@ export default function FeaturedProjects({
               />
             )}
             <PlanFocus projectKey={selected} codes={[]} />
-            {projects?.map((project, index) => {
+            {projects?.flatMap((project, index) => {
               const { key } = project;
-              const marker = markers[key];
-              if (!marker) return null;
-              return (
+              return (pieces[key] ?? []).map((piece, order) => (
                 <button
-                  key={key}
+                  key={`${key}-${order}`}
                   type="button"
                   className={styles.marker}
                   data-selected={selected === key || undefined}
                   data-active={hovered === key || selected === key || undefined}
-                  style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+                  style={{ left: `${piece.x}%`, top: `${piece.y}%` }}
                   aria-label={project.label}
                   onMouseEnter={() => setHovered(key)}
                   onMouseLeave={() => setHovered(null)}
@@ -197,7 +207,7 @@ export default function FeaturedProjects({
                     {project.label.replace(/^.* - PHÂN KHU /i, "")}
                   </span>
                 </button>
-              );
+              ));
             })}
           </div>
         ) : (

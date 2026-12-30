@@ -24,6 +24,10 @@ export const zoomStyle = (point: { x: number; y: number } | undefined, zoom: num
 export const planZoom = (marker?: Marker) =>
   marker ? Math.min(1.9, Math.max(1.15, 36 / Math.max(marker.w, marker.h))) : 1;
 
+/** Tên của hình. Phần mềm vẽ bỏ data-name khi trùng với id (PARKLANE, TM01) */
+const nameOf = (shape: Element) =>
+  shape.getAttribute("data-name") ?? (shape.id.includes(".") ? "" : shape.id);
+
 /** Chỉ giữ lại các hình có tên trong danh sách; `colorOf` tô màu riêng cho từng hình */
 export const buildOverlay = (keys: string[], colorOf?: (key: string) => string | undefined): string => {
   const names = new Set(keys.map(normalize));
@@ -31,10 +35,15 @@ export const buildOverlay = (keys: string[], colorOf?: (key: string) => string |
     .map(({ svg }) => {
       const doc = new DOMParser().parseFromString(svg.trim(), "image/svg+xml");
       doc.querySelectorAll("rect, path, circle").forEach((shape) => {
-        const key = normalize(shape.getAttribute("data-name") ?? "");
+        const name = nameOf(shape);
+        const key = normalize(name);
         const color = colorOf?.(key);
-        if (!names.has(key)) shape.remove();
-        else if (color) shape.setAttribute("style", `fill:${color}`);
+        if (!names.has(key)) {
+          shape.remove();
+          return;
+        }
+        shape.setAttribute("data-name", name);
+        if (color) shape.setAttribute("style", `fill:${color}`);
       });
       const root = doc.documentElement;
       root.setAttribute("preserveAspectRatio", "none");

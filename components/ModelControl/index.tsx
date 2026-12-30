@@ -27,7 +27,7 @@ import { createOFF } from "../../api/apiOFF";
 import { NotificationExtension } from "../../extension/NotificationExtension";
 import { FOLDERS } from "../ListImage/folders";
 import FilterMenu from "../Control/Menu/FilterMenu";
-import { HOTSPOTS, PERSPECTIVE_IMAGE } from "./data/hotspots";
+import { AREA_COUNT, MAP_SPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "./data/hotspots";
 import AmenityList from "./AmenityList";
 import Film from "./Film";
 import Gallery from "./Gallery";
@@ -55,6 +55,10 @@ import styles from "./ModelControl.module.css";
 // Chứa bản vẽ mặt bằng khá nặng nên chỉ tải khi mở tới
 const FeaturedProjects = dynamic(() => import("./FeaturedProjects"), { ssr: false });
 const Amenities = dynamic(() => import("./Amenities"), { ssr: false });
+const MapOverlay = dynamic(() => import("./MapOverlay"), { ssr: false });
+
+/** Đổi thành true để hiện lại bản vẽ phân khu (Data.ts) trên ảnh nền */
+const SHOW_MAP_OVERLAY = false;
 
 const display = Montserrat({
   subsets: ["latin", "vietnamese"],
@@ -62,7 +66,6 @@ const display = Montserrat({
 });
 
 const PROJECT_NAME = "MHV CIPUTRA";
-const BASE_PATH = "/tuong-tac/Ciputra";
 
 const HOME_PATH = "/model-control";
 const PROJECTS_VIEW = "du-an-tieu-bieu";
@@ -88,6 +91,8 @@ interface MenuItem {
   power?: "on" | "off";
   /** Chỉ đăng nhập, xong thì ở nguyên màn hình đang xem */
   loginOnly?: boolean;
+  /** Công trình (layer2) mở từ nhãn trên ảnh */
+  layer2?: string;
   /** Có gửi lệnh tới mô hình nên ẩn với tài khoản chỉ để sửa */
   control?: boolean;
 }
@@ -112,7 +117,7 @@ const OFF_ITEM: MenuItem = { label: "Tắt đèn mô hình", power: "off", contr
 
 const STATS = [
   { value: "1:1000", label: "Tỷ lệ mô hình" },
-  { value: String(HOTSPOTS.length).padStart(2, "0"), label: "Công trình tiêu biểu" },
+  { value: String(AREA_COUNT).padStart(2, "0"), label: "Công trình tiêu biểu" },
   { value: "05", label: "Hiệu ứng ánh sáng" },
 ];
 
@@ -217,6 +222,8 @@ export default function ModelControl() {
   const [panel, setPanel] = useState<Panel | null>(null);
   /** Mục menu đang chờ đăng nhập; khác null thì hiện modal đăng nhập */
   const [pendingItem, setPendingItem] = useState<MenuItem | null>(null);
+  /** Công trình vừa bấm trên ảnh, đang đợi kết nối xong để mở */
+  const [queuedSpot, setQueuedSpot] = useState<string | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [power, setPower] = useState<"on" | "off" | null>(null);
   // Chỉ là hiển thị, không gọi API: đăng nhập rồi thì ON sáng sẵn cho tới khi tắt
@@ -313,6 +320,11 @@ export default function ModelControl() {
 
   const runMenu = (item: MenuItem, currentId = projectId) => {
     if (item.loginOnly) return;
+    if (item.layer2) {
+      // Đợi trang nhận mã dự án và quyền của tài khoản vừa đăng nhập rồi mới mở
+      if (requireProject(currentId)) setQueuedSpot(item.layer2);
+      return;
+    }
     if (item.control && editorRef.current) {
       NotificationExtension.Fails("Tài khoản này chỉ để sửa thông tin, không điều khiển mô hình.");
       return;
@@ -386,21 +398,30 @@ export default function ModelControl() {
     amenities.close();
   };
 
-  const handleHotspot = (layer2: string) => {
-    const id = requireProject();
-    // Trang mẫu công trình có gửi lệnh đèn nên tài khoản sửa mở phần dự án tại đây
-    if (id && canEdit) {
-      const key = normalize(layer2);
-      const label = HOTSPOTS.find((spot) => spot.layer2 === layer2)?.label ?? layer2;
-      router.push(`${HOME_PATH}?view=${PROJECTS_VIEW}`);
-      tree.openProject(
-        projects?.find((project) => project.key === key) ?? { key, layer2, label, items: [] }
-      );
-    } else if (id) {
-      router.push(
-        `${BASE_PATH}/Mau-cong-trinh?id=${id}&layer2=${encodeURIComponent(layer2)}`
-      );
-    }
+  /** Mở công trình ngay trong phần "Dự án tiêu biểu" */
+  const openSpot = (layer2: string) => {
+    if (!requireProject()) return;
+    const key = normalize(layer2);
+    const label = MAP_SPOTS.find((spot) => spot.layer2 === layer2)?.label ?? layer2;
+    setPanel(null);
+    router.push(`${HOME_PATH}?view=${PROJECTS_VIEW}`);
+    tree.openProject(
+      projects?.find((project) => project.key === key) ?? { key, layer2, label, items: [] }
+    );
+  };
+
+  const openSpotRef = useRef(openSpot);
+  openSpotRef.current = openSpot;
+
+  useEffect(() => {
+    if (!queuedSpot || connecting) return;
+    setQueuedSpot(null);
+    openSpotRef.current(queuedSpot);
+  }, [queuedSpot, connecting]);
+
+  const handleHotspot = ({ layer2, label }: Hotspot) => {
+    if (getValidToken()) setQueuedSpot(layer2);
+    else setPendingItem({ label, layer2 });
   };
 
   const handleSelectProject = (project: Project) => {
@@ -491,17 +512,18 @@ export default function ModelControl() {
                 priority
                 sizes="100vw"
               />
+              {SHOW_MAP_OVERLAY && <MapOverlay />}
             </div>
             <div className={`${styles.map} ${styles.spots}`}>
-              {HOTSPOTS.map((spot) => (
+              {MAP_SPOTS.map((spot) => (
                 <button
-                  key={spot.layer2}
+                  key={`${spot.layer2}-${spot.x}`}
                   type="button"
                   className={styles.hotspot}
                   data-side={spot.side}
-                  data-low-side={spot.lowSide}
+                  aria-label={spot.label}
                   style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                  onClick={() => handleHotspot(spot.layer2)}
+                  onClick={() => handleHotspot(spot)}
                 >
                   <span className={styles.hotspotLabel}>{spot.label}</span>
                 </button>
