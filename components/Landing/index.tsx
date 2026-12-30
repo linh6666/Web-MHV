@@ -8,15 +8,17 @@ import styles from "./Landing.module.css";
 export default function Landing() {
   return (
     <section className={styles.landing}>
-      <Image
-        src="/THUMBNAIL.png"
-        alt=""
-        fill
-        priority
-        sizes="max(100vw, 150vh)"
-        className={styles.photo}
-      />
-      <div className={styles.overlay} />
+      <div className={styles.backdrop}>
+        <Image
+          src="/THUMBNAIL.png"
+          alt=""
+          fill
+          priority
+          sizes="max(100vw, 150vh)"
+          className={styles.photo}
+        />
+        <div className={styles.overlay} />
+      </div>
 
       <h1 className={styles.brand}>
         <Image

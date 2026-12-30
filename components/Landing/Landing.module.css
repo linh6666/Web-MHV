@@ -6,8 +6,21 @@
   align-items: center;
   justify-content: space-between;
   padding: 24px 16px max(108px, env(safe-area-inset-bottom));
-  overflow: hidden;
   background: #16303f;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+/* Trình duyệt trên điện thoại, iPad có thể hiện thêm một dải dưới mép trang (chỗ thanh
+   công cụ, vạch vuốt), nên ảnh kéo dài quá mép dưới để không lộ màu nền */
+@media (pointer: coarse) {
+  .backdrop {
+    bottom: auto;
+    height: calc(max(100%, 100lvh) + 80px);
+  }
 }
 
 /* Ảnh phủ kín màn hình; 60% để các tòa tháp phía trước và khu đô thị nằm giữa logo và nút */
@@ -78,7 +91,7 @@
 /* Điện thoại xoay ngang: logo sát mép trên, nút nhỏ gần mép dưới để thấy trọn ảnh */
 @media (max-height: 500px) and (orientation: landscape) {
   .landing {
-    padding: 4px 16px max(12vh, env(safe-area-inset-bottom));
+    padding: 4px 16px max(12vh, env(safe-area-inset-bottom) + 12px);
   }
 
   .logo {
