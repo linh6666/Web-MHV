@@ -2,6 +2,7 @@
 
 import { Button, Modal } from "@mantine/core";
 import { disconnectSocket } from "../../../services/socket";
+import { markLoggedOut } from "../../Landing/LogoutNotice";
 import styles from "./LogoutModal.module.css";
 
 interface LogoutModalProps {
@@ -15,6 +16,7 @@ export default function LogoutModal({ opened, onClose }: LogoutModalProps) {
     disconnectSocket();
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
+    markLoggedOut();
     window.location.href = "/";
   };
 

@@ -75,6 +75,37 @@
   outline-offset: 3px;
 }
 
+/* Điện thoại xoay ngang: logo sát mép trên, nút nhỏ gần mép dưới để thấy trọn ảnh */
+@media (max-height: 500px) and (orientation: landscape) {
+  .landing {
+    padding: 4px 16px max(12vh, env(safe-area-inset-bottom));
+  }
+
+  .logo {
+    width: min(380px, 60vw);
+  }
+
+  .startButton {
+    gap: 8px;
+    min-width: 112px;
+    height: 28px;
+    padding: 0 14px;
+    font-size: 11px;
+  }
+
+  .startButton svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Vùng chạm rộng hơn nút nhìn thấy để dễ bấm bằng ngón tay */
+  .startButton::after {
+    content: "";
+    position: absolute;
+    inset: -10px -12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .startButton,
   .startButton svg {

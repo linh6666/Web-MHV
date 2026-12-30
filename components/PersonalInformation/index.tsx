@@ -13,6 +13,7 @@ import {
 } from "@tabler/icons-react";
 import { Loader, Container, Text, Button } from "@mantine/core";
 import { getCurrentUser } from "../../api/apiProfile";
+import { markLoggedOut } from "../Landing/LogoutNotice";
 import ProfileInfo from "./Profile";
 import Project from "./Project";
 import ResetPasswword from "./ResetPasswword";
@@ -126,6 +127,7 @@ function ProfilePageContent() {
   setUser(null);
 
   // ✅ Load lại trang về /
+  markLoggedOut();
   window.location.href = "/";
 };
 

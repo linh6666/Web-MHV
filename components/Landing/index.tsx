@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { IconArrowRight } from "@tabler/icons-react";
+import RotateNotice from "../ModelControl/RotateNotice";
+import LogoutNotice from "./LogoutNotice";
 import styles from "./Landing.module.css";
 
 export default function Landing() {
@@ -31,6 +33,9 @@ export default function Landing() {
         Bắt đầu
         <IconArrowRight size={20} stroke={1.75} aria-hidden />
       </Link>
+
+      <RotateNotice />
+      <LogoutNotice />
     </section>
   );
 }

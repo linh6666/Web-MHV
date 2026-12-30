@@ -382,6 +382,7 @@ export default function ModelControl() {
     if (!getValidToken()) throw new Error(ACCOUNT_MISSING);
     setProjectId(id);
     setPendingItem(null);
+    NotificationExtension.Success("Đăng nhập thành công!", 3000);
     if (pendingItem) runMenu(pendingItem, id);
   };
 
@@ -585,16 +586,12 @@ export default function ModelControl() {
             {fullscreen ? <IconMinimize size={16} /> : <IconMaximize size={16} />}
             <span className={styles.toolLabel}>{fullscreen ? "Thu nhỏ" : "Toàn màn hình"}</span>
           </button>
-          {/* Đăng nhập rồi thì hiện tên và mở trang tài khoản, như header chung */}
+          {/* Đăng nhập rồi thì chỉ hiện tên, không bấm được */}
           {accountName ? (
-            <Link
-              href="/Tai-khoan"
-              className={`${styles.tool} ${styles.account}`}
-              title={accountName}
-            >
+            <div className={`${styles.tool} ${styles.account}`} title={accountName}>
               <IconUser size={16} />
               <span>{accountName}</span>
-            </Link>
+            </div>
           ) : (
             <button
               type="button"

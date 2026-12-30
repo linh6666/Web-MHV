@@ -204,6 +204,7 @@
 /* Tên người dùng dài thì rút gọn bằng dấu ... */
 .account {
   min-width: 0;
+  cursor: default;
 }
 
 .account span {
@@ -218,11 +219,11 @@
   display: none;
 }
 
-.tool:hover {
+.tool:not(.account):hover {
   background: var(--base-dark);
 }
 
-.screen .tool:active {
+.screen .tool:not(.account):active {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--ink);

@@ -7,13 +7,13 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { ReactNode } from "react";
-function Success(noti: string | ReactNode | undefined) {
+function Success(noti: string | ReactNode | undefined, autoClose = 500) {
   showNotification({
     title: "Thông báo",
     message: noti,
     icon: <IconCheck />,
     color: "green",
-    autoClose:500,
+    autoClose,
     style: { borderBlockEndColor: "2px solid #e0e0e1" },
     //border-bottom: 1px solid #e0e0e1;
   });
