@@ -51,6 +51,7 @@ import { useLandscapeDesktop } from "./data/useLandscapeDesktop";
 import { useLightCommands } from "./data/useLightCommands";
 import { useMappings } from "./data/useMappings";
 import { useProjectTree } from "./data/useProjectTree";
+import { useZoomReset } from "./data/useZoomReset";
 import styles from "./ModelControl.module.css";
 
 // Chứa bản vẽ mặt bằng khá nặng nên chỉ tải khi mở tới
@@ -158,6 +159,7 @@ const fetchProjectId = async (token: string, editor: boolean): Promise<string | 
 
 export default function ModelControl() {
   useLandscapeDesktop();
+  useZoomReset();
   const router = useRouter();
   const view = useSearchParams().get("view");
   /** canEdit: tài khoản chỉ để sửa, không điều khiển mô hình */
