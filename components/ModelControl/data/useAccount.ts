@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { getCurrentUser } from "../../../api/apiProfile";
+import { disconnectSocket } from "../../../services/socket";
 
 const FALLBACK_NAME = "Tài khoản";
 
@@ -13,8 +14,10 @@ export function useAccount() {
   const [name, setName] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
 
-  /** Trả về true nếu là tài khoản chỉ để sửa */
-  const load = useCallback(async (): Promise<boolean> => {
+  /** Trả về true nếu là tài khoản chỉ để sửa; null nếu máy chủ không còn tài khoản
+      này, khi đó phiên đăng nhập cũ đã được xoá */
+  const load = useCallback(async (): Promise<boolean | null> => {
+    const token = localStorage.getItem("access_token");
     setName((current) => current ?? FALLBACK_NAME);
     setCanEdit(false);
     try {
@@ -25,8 +28,16 @@ export function useAccount() {
       setCanEdit(editor);
       return editor;
     } catch (error) {
-      console.error("Không tải được thông tin tài khoản:", error);
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
+      // Vừa đăng nhập lại trong lúc đợi thì phiên mới không liên quan tới lỗi này
+      if (status === 404 && localStorage.getItem("access_token") === token) {
+        disconnectSocket();
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        setName(null);
+        return null;
+      }
+      console.error("Không tải được thông tin tài khoản:", error);
       // Máy chủ không nhận token nữa thì coi như chưa đăng nhập
       if (status === 401 || status === 403) setName(null);
       return false;

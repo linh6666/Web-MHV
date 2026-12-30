@@ -121,6 +121,8 @@ const STATS = [
   { value: "05", label: "Hiệu ứng ánh sáng" },
 ];
 
+const ACCOUNT_MISSING = "Tài khoản này không còn trên máy chủ. Vui lòng đăng nhập lại.";
+
 const getValidToken = (): string | null => {
   const token = localStorage.getItem("access_token");
   if (!token) return null;
@@ -210,7 +212,10 @@ export default function ModelControl() {
   const editorRef = useRef(false);
   const connect = useCallback(
     async (token: string) => {
-      editorRef.current = await loadAccount();
+      const editor = await loadAccount();
+      editorRef.current = editor === true;
+      // Tài khoản không còn: phiên đã xoá, không gọi tiếp để khỏi gửi lệnh nào
+      if (editor === null) return null;
       return fetchProjectId(token, editorRef.current);
     },
     [loadAccount]
@@ -248,6 +253,11 @@ export default function ModelControl() {
 
     connection.current = connect(token);
     connection.current.then((id) => {
+      // Phiên cũ vừa bị xoá thì mời đăng nhập lại
+      if (!getValidToken()) {
+        NotificationExtension.Fails(ACCOUNT_MISSING);
+        setPendingItem((current) => current ?? LOGIN_ITEM);
+      }
       setProjectId(id);
       setConnecting(false);
     });
@@ -367,6 +377,8 @@ export default function ModelControl() {
   // Đăng nhập xong thì mở luôn mục menu vừa chọn
   const handleLoginSuccess = async (token: string) => {
     const id = await connect(token);
+    // Hộp đăng nhập hiện lỗi này và vẫn mở để nhập tài khoản khác
+    if (!getValidToken()) throw new Error(ACCOUNT_MISSING);
     setProjectId(id);
     setPendingItem(null);
     if (pendingItem) runMenu(pendingItem, id);
@@ -416,7 +428,9 @@ export default function ModelControl() {
   useEffect(() => {
     if (!queuedSpot || connecting) return;
     setQueuedSpot(null);
-    openSpotRef.current(queuedSpot);
+    // Phiên bị xoá trong lúc đợi thì đăng nhập xong mới mở công trình đã bấm
+    if (getValidToken()) openSpotRef.current(queuedSpot);
+    else setPendingItem({ label: queuedSpot, layer2: queuedSpot });
   }, [queuedSpot, connecting]);
 
   const handleHotspot = ({ layer2, label }: Hotspot) => {
