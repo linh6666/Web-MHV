@@ -7,7 +7,7 @@ export default function Landing() {
   return (
     <section className={styles.landing}>
       <Image
-        src="/lake.jpg"
+        src="/THUMBNAIL.png"
         alt=""
         fill
         priority

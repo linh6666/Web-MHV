@@ -10,10 +10,10 @@
   background: #16303f;
 }
 
-/* Ảnh phủ kín màn hình; 35% để giữ trọn đỉnh các tòa nhà dưới logo */
+/* Ảnh phủ kín màn hình; 60% để các tòa tháp phía trước và khu đô thị nằm giữa logo và nút */
 .photo {
   object-fit: cover;
-  object-position: 50% 35%;
+  object-position: 50% 60%;
 }
 
 .overlay {
