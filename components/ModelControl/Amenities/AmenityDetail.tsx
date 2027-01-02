@@ -9,9 +9,12 @@ import {
   type AmenityItem,
   type AmenityState,
 } from "../data/useAmenities";
+import { useFolderPhotos } from "../data/useFolderPhotos";
 import { usePhotos } from "../data/usePhotos";
 import PhotoHero, { usePhotoView } from "../PhotoHero";
+import { heroTabs } from "../PhotoHero/heroTabs";
 import PlanPicture from "../PlanPicture";
+import UnitSpecs from "../UnitSpecs";
 import shared from "../ItemDetail/ItemDetail.module.css";
 import { MOBILE_QUERY } from "../data/media";
 import styles from "./Amenities.module.css";
@@ -29,6 +32,7 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
   const { groups, item, codes: groupCodes } = amenities;
   const row = detail.rows[0];
   const { photos } = usePhotos(projectId, row);
+  const folderPhotos = useFolderPhotos([group.label], item?.label ?? null);
   const view = usePhotoView(photos);
   const topRef = useRef<HTMLDivElement>(null);
   const codes = item ? shapeKeys(item.rows) : groupCodes ?? shapeKeys(group.rows);
@@ -42,6 +46,14 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
     }
   }, [detail.label]);
 
+  const plan = <PlanPicture projectKey={null} codes={codes} sizes="75vw" />;
+  const tabs = heroTabs({
+    photos: folderPhotos,
+    caption: detail.label,
+    plan,
+    itemKey: `${group.label}|${detail.label}`,
+  });
+
   return (
     <div className={shared.screen}>
       <PhotoHero
@@ -49,9 +61,8 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
         photos={photos}
         loading={photos === null}
         caption={detail.label}
-        plan={<PlanPicture projectKey={null} codes={codes} sizes="75vw" />}
-        photoLabel="Phối cảnh"
-        planTab={false}
+        plan={plan}
+        tabs={tabs}
       />
 
       <div ref={topRef} className={shared.nav}>
@@ -100,12 +111,20 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
           <p className={shared.path}>Tiện ích{item && ` · ${group.label}`}</p>
           <h2>{detail.label}</h2>
         </div>
-        <p className={`${shared.description} ${styles.about}`}>{description || "Chưa có mô tả."}</p>
+        {view.tab === "specs" && photos ? (
+          <div className={shared.info}>
+            <UnitSpecs rows={detail.rows} unit={null} />
+          </div>
+        ) : (
+          <p className={`${shared.description} ${styles.about}`}>
+            {description || "Chưa có mô tả."}
+          </p>
+        )}
         <button
           type="button"
           className={`${shared.location} ${styles.minimap}`}
           aria-label="Xem vị trí trên mặt bằng"
-          onClick={() => view.setTab("plan")}
+          onClick={() => view.setTab(folderPhotos.floorPlans.length > 0 ? "plan" : "floor")}
         >
           <PlanPicture projectKey={null} codes={codes} sizes="400px" />
           <i className={styles.expand} aria-hidden="true">

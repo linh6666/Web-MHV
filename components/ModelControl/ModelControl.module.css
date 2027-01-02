@@ -204,7 +204,6 @@
 /* Tên người dùng dài thì rút gọn bằng dấu ... */
 .account {
   min-width: 0;
-  cursor: default;
 }
 
 .account span {
@@ -219,11 +218,11 @@
   display: none;
 }
 
-.tool:not(.account):hover {
+.tool:hover {
   background: var(--base-dark);
 }
 
-.screen .tool:not(.account):active {
+.screen .tool:is(:active, [aria-expanded="true"]:not(.menuButton)) {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--ink);
@@ -251,6 +250,18 @@
   font-size: 21px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Tiêu đề nằm ngay trên ảnh phối cảnh */
+.overMap h1 {
+  text-shadow: 0 1px 2px rgba(16, 34, 46, 0.95), 0 0 6px rgba(16, 34, 46, 0.8);
+}
+
+.screen button.back {
+  border: 0;
+  color: var(--base-dark);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .back {

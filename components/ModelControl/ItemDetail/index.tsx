@@ -3,12 +3,15 @@
 import { useEffect, useRef } from "react";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import PhotoHero, { usePhotoView } from "../PhotoHero";
+import { heroTabs } from "../PhotoHero/heroTabs";
 import PlanPicture from "../PlanPicture";
 import UnitEditor from "../UnitEditor";
+import UnitSpecs from "../UnitSpecs";
 import type { UnitUpdates } from "../../../api/apiUnit";
 import {
   codesOf,
   countLabel,
+  directionOf,
   itemRows,
   itemsOf,
   rangeOf,
@@ -18,31 +21,20 @@ import {
   type Project,
   type Row,
 } from "../data/projectData";
+import { useFolderPhotos } from "../data/useFolderPhotos";
 import { usePhotos } from "../data/usePhotos";
 import type { ProjectTree } from "../data/useProjectTree";
 import { MOBILE_QUERY } from "../data/media";
 import styles from "./ItemDetail.module.css";
 
-const DIRECTIONS: Record<string, string> = {
-  B: "Bắc",
-  ĐB: "Đông Bắc",
-  Đ: "Đông",
-  ĐN: "Đông Nam",
-  N: "Nam",
-  TN: "Tây Nam",
-  T: "Tây",
-  TB: "Tây Bắc",
-};
-
 /** Các thông số phụ, hiện thành hàng chữ nhỏ */
 const getFacts = (row: Row): [string, string][] => {
   const price = Number(row.price);
-  const direction = text(row.feature_2);
   const facts: [string, string][] = [
     ["Loại công trình", text(row.building_type)],
     ["Phòng ngủ", text(row.bedroom)],
     ["Phòng tắm", text(row.bathroom)],
-    ["Hướng", DIRECTIONS[direction.toUpperCase()] ?? direction],
+    ["Hướng", directionOf(row)],
     ["Hướng cửa chính", text(row.main_door_direction)],
     ["Hướng ban công", text(row.balcony_direction)],
     ["Cảnh quan", text(row.view)],
@@ -88,6 +80,8 @@ export default function ItemDetail({
   const current = unit ?? (units.length === 0 ? rows?.[0] : undefined);
   const { photos, reload: reloadPhotos } = usePhotos(projectId, current);
 
+  const folderPhotos = useFolderPhotos(project ? [project.label, project.layer2] : [], item);
+
   const view = usePhotoView(photos);
   const topRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
@@ -105,7 +99,7 @@ export default function ItemDetail({
     const active = cards?.querySelector("[aria-current]");
     if (!cards || !active) return;
     cards.scrollTop += active.getBoundingClientRect().top - cards.getBoundingClientRect().top;
-  }, [item, rows, unit]);
+  }, [item, rows, unit, view.tab]);
 
   if (!project || !item) return null;
 
@@ -151,14 +145,26 @@ export default function ItemDetail({
           };
         });
 
+  /** Bảng thông số thay cho số liệu và danh sách căn ở dải dưới */
+  const showSpecs = view.tab === "specs" && !loading;
+  const caption = unit ? `${item} · ${unitName(unit)}` : item;
+  const plan = <PlanPicture projectKey={project.key} codes={codes} sizes="75vw" />;
+  const tabs = heroTabs({
+    photos: folderPhotos,
+    caption,
+    plan,
+    itemKey: `${project.key}|${item}`,
+  });
+
   return (
     <div className={styles.screen}>
       <PhotoHero
         view={view}
         photos={photos}
         loading={loading}
-        caption={unit ? `${item} · ${unitName(unit)}` : item}
-        plan={<PlanPicture projectKey={project.key} codes={codes} sizes="75vw" />}
+        caption={caption}
+        plan={plan}
+        tabs={tabs}
       />
 
       <div ref={topRef} className={styles.nav}>
@@ -230,6 +236,8 @@ export default function ItemDetail({
                 Thử lại
               </button>
             </div>
+          ) : showSpecs ? (
+            <UnitSpecs rows={rows ?? []} unit={unit} />
           ) : (
             <>
               {stats.length > 0 && (
@@ -257,7 +265,7 @@ export default function ItemDetail({
               )}
             </>
           )}
-          {rows && (
+          {rows && !showSpecs && (
             <div ref={cardsRef} className={styles.cards}>
               {cards.map(({ name, detail, active, open }) => (
                 <button
@@ -283,7 +291,7 @@ export default function ItemDetail({
           type="button"
           className={styles.location}
           aria-label="Xem vị trí trên mặt bằng"
-          onClick={() => view.setTab("plan")}
+          onClick={() => view.setTab(folderPhotos.floorPlans.length > 0 ? "plan" : "floor")}
         >
           <PlanPicture projectKey={project.key} codes={codes} sizes="400px" />
           <span>Vị trí trên mô hình</span>

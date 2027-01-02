@@ -13,6 +13,9 @@ const EDITOR_ROLES = ["system admin", "admin"];
 export function useAccount() {
   const [name, setName] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
+  /** Hiện ở màn hình tài khoản; rỗng là chưa tải được */
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("");
 
   /** Trả về true nếu là tài khoản chỉ để sửa; null nếu máy chủ không còn tài khoản
       này, khi đó phiên đăng nhập cũ đã được xoá */
@@ -20,11 +23,16 @@ export function useAccount() {
     const token = localStorage.getItem("access_token");
     setName((current) => current ?? FALLBACK_NAME);
     setCanEdit(false);
+    setEmail("");
+    setRole("");
     try {
       const user = await getCurrentUser();
       setName(user?.full_name?.trim() || FALLBACK_NAME);
-      const role = user?.role_system_name?.trim().toLowerCase() ?? "";
-      const editor = user?.is_superuser === true || EDITOR_ROLES.includes(role);
+      const roleName: string = user?.role_system_name?.trim() ?? "";
+      setEmail(user?.email ?? "");
+      setRole(roleName || (user?.is_superuser === true ? "Superuser" : ""));
+      const editor =
+        user?.is_superuser === true || EDITOR_ROLES.includes(roleName.toLowerCase());
       setCanEdit(editor);
       return editor;
     } catch (error) {
@@ -44,5 +52,5 @@ export function useAccount() {
     }
   }, []);
 
-  return { name, canEdit, load };
+  return { name, email, role, canEdit, load };
 }

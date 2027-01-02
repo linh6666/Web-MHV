@@ -1,0 +1,55 @@
+.panel {
+  margin: 14px 0;
+}
+
+.title,
+.fields dt {
+  color: var(--copper-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fields {
+  margin: 14px 0 10px;
+}
+
+.fields dt {
+  margin-bottom: 6px;
+}
+
+.fields dd {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--base-dark);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.panel .action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.panel .action:hover {
+  border-color: var(--gold);
+  background: var(--base-dark);
+}
+
+.panel .action:active {
+  background: var(--gold);
+  color: var(--ink);
+}

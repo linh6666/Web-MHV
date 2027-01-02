@@ -1,4 +1,4 @@
-import axios, { AxiosResponse, AxiosError } from "axios";
+import axios, { AxiosError } from "axios";
 import { BASE_API_FASTAPI } from "../config";
 import { disconnectSocket } from "../services/socket";
 
@@ -15,6 +15,16 @@ const handleAuthLogout = () => {
       window.location.href = "/dang-nhap";
     }
   }
+};
+
+/** Máy chủ trả 401 khi thiếu token, 403 "Could not validate credentials" khi token
+    sai hoặc hết hạn. Các lỗi 403 khác là thiếu quyền, không được đăng xuất */
+const isSessionInvalid = (error: AxiosError<{ detail?: unknown }>) => {
+  const status = error.response?.status;
+  return (
+    status === 401 ||
+    (status === 403 && error.response?.data?.detail === "Could not validate credentials")
+  );
 };
 
 const createApiInstance = (baseURL: string) => {
@@ -38,43 +48,18 @@ const createApiInstance = (baseURL: string) => {
     (error) => Promise.reject(error)
   );
 
-  // Interceptor response xử lý lỗi 401
+  // Interceptor response: phiên đăng nhập không còn hợp lệ thì xoá token, về trang đăng nhập
   api.interceptors.response.use(
     (response) => response,
-    async (error) => {
-      console.error("API request failed:", error);
+    (error) => {
+      // warn thay vì error để Next.js dev không bật bảng lỗi che màn hình
+      console.warn("API request failed:", error);
 
-      const originalRequest = error.config;
-
-      if (error.response?.status === 401) {
-        if (!originalRequest?._retry) {
-          originalRequest._retry = true; // tránh vòng lặp vô hạn
-
-          // Gọi API refresh token nếu có
-          const refreshToken = typeof window !== "undefined" ? localStorage.getItem("refresh_token") : null;
-          if (refreshToken) {
-            try {
-              const response = await axios.post(`${baseURL}/auth/refresh`, {
-                refresh_token: refreshToken,
-              });
-
-              const newToken = response.data.access_token;
-              localStorage.setItem("access_token", newToken);
-
-              // Cập nhật lại header Authorization với token mới
-              originalRequest.headers.Authorization = `Bearer ${newToken}`;
-
-              // Thử gọi lại request ban đầu với token mới
-              return axios(originalRequest);
-            } catch (refreshError) {
-              handleAuthLogout();
-              return Promise.reject(refreshError);
-            }
-          }
-        }
-
-        // Không có refresh token hoặc refresh thất bại hoặc retry vẫn 401
-        handleAuthLogout();
+      if (isSessionInvalid(error)) {
+        // Vừa đăng nhập lại trong lúc đợi thì không xoá phiên mới
+        const sent = error.config?.headers?.Authorization;
+        const token = localStorage.getItem("access_token");
+        if (!token || !sent || sent === `Bearer ${token}`) handleAuthLogout();
       }
 
       return Promise.reject(error);

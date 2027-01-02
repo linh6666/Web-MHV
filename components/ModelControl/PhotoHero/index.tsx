@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Image, Loader } from "@mantine/core";
-import { IconArrowsDiagonalMinimize2, IconMaximize } from "@tabler/icons-react";
+import { Loader } from "@mantine/core";
+import { IconArrowsDiagonalMinimize2 } from "@tabler/icons-react";
 import type { Photo } from "../data/usePhotos";
-import Lightbox from "../Lightbox";
+import PhotoStage from "../PhotoStage";
 import styles from "../ItemDetail/ItemDetail.module.css";
 
-/** Ảnh đang xem và chế độ ảnh/mặt bằng; tự về ảnh đầu khi đổi bộ ảnh */
+/** Ảnh và tab đang xem ("photo", "plan" hoặc id của tab thêm); tự về ảnh đầu khi đổi bộ ảnh */
 export function usePhotoView(photos: Photo[] | null) {
   const [index, setIndex] = useState(0);
-  const [tab, setTab] = useState<"photo" | "plan">("photo");
+  const [tab, setTab] = useState("photo");
 
   useEffect(() => {
     setIndex(0);
@@ -20,109 +20,97 @@ export function usePhotoView(photos: Photo[] | null) {
   return { index, setIndex, tab, setTab };
 }
 
+export interface HeroTab {
+  id: string;
+  label: string;
+  /** Số ảnh; 0 hoặc bỏ trống thì không hiện */
+  count?: number;
+  /** Bỏ trống thì khung ảnh giữ ảnh phối cảnh, nội dung tab hiện ở dải thông tin */
+  content?: ReactNode;
+}
+
 interface PhotoHeroProps {
   view: ReturnType<typeof usePhotoView>;
   /** null là đang tải */
   photos: Photo[] | null;
   loading: boolean;
   caption: string;
-  /** Mặt bằng, hiện khi chọn xem vị trí hoặc khi không có ảnh */
+  /** Vị trí trên mặt bằng tổng thể, hiện khi chọn xem vị trí hoặc khi không có ảnh */
   plan: ReactNode;
   photoLabel?: string;
-  /** Có ảnh rồi thì có cần thêm tab "Mặt bằng" không */
-  planTab?: boolean;
+  /** Các tab sau tab ảnh; không có ảnh thì mở tab đầu tiên */
+  tabs?: HeroTab[];
 }
 
-/** Khung lớn phía trên màn hình chi tiết: ảnh, ảnh nhỏ, xem toàn màn hình */
+/** Khung lớn phía trên màn hình chi tiết: ảnh, ảnh nhỏ, xem toàn màn hình và các tab */
 export default function PhotoHero({
   view,
   photos,
   loading,
   caption,
   plan,
-  photoLabel = "Hình ảnh",
-  planTab = true,
+  photoLabel = "Phối cảnh",
+  tabs = [],
 }: PhotoHeroProps) {
   const { index, setIndex, tab, setTab } = view;
-  const [zoomed, setZoomed] = useState(false);
-  const photo = photos?.[index];
-  const showPlan = tab === "plan" || !photo;
-
-  useEffect(() => setZoomed(false), [photos]);
+  const hasPhoto = Boolean(photos?.[index]);
+  const current = tab === "photo" && !hasPhoto ? tabs[0]?.id ?? "plan" : tab;
+  const extra = tabs.find(({ id }) => id === current);
 
   return (
-    <>
-      <div className={styles.hero}>
-        {loading ? (
-          <div className={styles.loading}>
-            <Loader color="#f3d3c3" />
-          </div>
-        ) : showPlan ? (
-          plan
-        ) : (
-          <Image src={photo.url} alt={`Ảnh ${caption}`} />
-        )}
-
-        {!loading && (
-          <div className={styles.tabs}>
-            {photos && photos.length > 0 && (
-              <button type="button" aria-pressed={!showPlan} onClick={() => setTab("photo")}>
-                {photoLabel} <sup>{photos.length}</sup>
-              </button>
-            )}
-            {(planTab || !photo) && (
-              <button type="button" aria-pressed={showPlan} onClick={() => setTab("plan")}>
-                Mặt bằng
-              </button>
-            )}
-          </div>
-        )}
-
-        {!loading && showPlan && photo && (
-          <button type="button" className={styles.backToPhoto} onClick={() => setTab("photo")}>
-            <IconArrowsDiagonalMinimize2 size={16} />
-            Xem lại phối cảnh
-          </button>
-        )}
-
-        {!loading && !showPlan && photos && (
-          <div className={styles.thumbs}>
-            {photos.length > 1 && (
-              <div>
-                {photos.map((file, position) => (
-                  <button
-                    key={file.id}
-                    type="button"
-                    aria-label={`Ảnh ${position + 1}`}
-                    aria-pressed={position === index}
-                    onClick={() => setIndex(position)}
-                  >
-                    <Image src={file.url} alt="" loading="lazy" />
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              className={styles.enlarge}
-              aria-label="Phóng to ảnh"
-              onClick={() => setZoomed(true)}
-            >
-              <IconMaximize size={18} />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {zoomed && photos && photo && (
-        <Lightbox
+    <div className={styles.hero} data-tabs={tabs.length > 0 || undefined}>
+      {loading ? (
+        <div className={styles.loading}>
+          <Loader color="#f3d3c3" />
+        </div>
+      ) : extra?.content ? (
+        extra.content
+      ) : current !== "plan" && hasPhoto && photos ? (
+        <PhotoStage
           urls={photos.map((file) => file.url ?? "")}
           index={index}
-          caption={caption}
           onChange={setIndex}
-          onClose={() => setZoomed(false)}
+          caption={caption}
         />
+      ) : (
+        plan
       )}
-    </>
+
+      {!loading && (
+        <div className={styles.tabs}>
+          {hasPhoto && photos && (
+            <button
+              type="button"
+              aria-pressed={current === "photo"}
+              onClick={() => setTab("photo")}
+            >
+              {photoLabel} <sup>{photos.length}</sup>
+            </button>
+          )}
+          {tabs.map(({ id, label, count }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={current === id}
+              onClick={() => setTab(id)}
+            >
+              {label} {count ? <sup>{count}</sup> : null}
+            </button>
+          ))}
+          {tabs.length === 0 && !hasPhoto && (
+            <button type="button" aria-pressed onClick={() => setTab("plan")}>
+              Mặt bằng
+            </button>
+          )}
+        </div>
+      )}
+
+      {!loading && current === "plan" && hasPhoto && (
+        <button type="button" className={styles.backToPhoto} onClick={() => setTab("photo")}>
+          <IconArrowsDiagonalMinimize2 size={16} />
+          Xem lại phối cảnh
+        </button>
+      )}
+    </div>
   );
 }

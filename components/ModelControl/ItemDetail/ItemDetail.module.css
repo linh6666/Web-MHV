@@ -49,7 +49,7 @@
   container-type: size;
 }
 
-.hero > img {
+.hero > .photo {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -69,6 +69,16 @@
   display: grid;
   place-items: center;
   height: 100%;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 24px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15px;
+  text-align: center;
 }
 
 .nav {
@@ -129,6 +139,7 @@
 }
 
 .screen .tabs button {
+  flex: none;
   min-height: 38px;
   padding: 0;
   border: 0;
@@ -142,6 +153,11 @@
   border-color: var(--gold);
   color: var(--ink);
   font-weight: 700;
+}
+
+/* Số ảnh không đẩy chữ của tab xuống */
+.tabs sup {
+  line-height: 0;
 }
 
 .backToPhoto {
@@ -182,6 +198,11 @@
   align-items: center;
   gap: 12px;
   max-width: 55%;
+}
+
+/* Nhiều tab thì dãy ảnh nhỏ phải nhường chỗ */
+.hero[data-tabs] .thumbs {
+  max-width: 38%;
 }
 
 .thumbs > div {
@@ -446,6 +467,14 @@
   .location {
     display: none;
   }
+
+  .hero[data-tabs] :is(.thumbs, .backToPhoto) {
+    bottom: 62px;
+  }
+
+  .hero[data-tabs] .thumbs {
+    max-width: 55%;
+  }
 }
 
 /* iPad dọc, điện thoại: xếp dọc và cuộn cùng trang */
@@ -480,7 +509,10 @@
 
   .tabs {
     gap: 18px;
+    max-width: 100%;
     padding: 4px 16px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .backToPhoto {

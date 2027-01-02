@@ -37,7 +37,7 @@ export default function Mappings({ projectId, connecting, mappings }: MappingsPr
   return (
     <>
       <NightBoard
-        title="Mapping"
+        title="Project Mapping"
         badge="Chọn mapping"
         note={`${items.length} mapping. Chọn một mục để mở bảng điều khiển trình chiếu.`}
         state={opened && selected ? `Đang chọn: ${selected.label}` : "Chọn mapping để trình chiếu trên sa bàn"}

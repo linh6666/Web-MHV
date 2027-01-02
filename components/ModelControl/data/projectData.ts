@@ -26,6 +26,23 @@ export const text = (value: Row[string]): string => {
   return result.toLowerCase() === "skip" ? "" : result;
 };
 
+const DIRECTIONS: Record<string, string> = {
+  B: "Bắc",
+  ĐB: "Đông Bắc",
+  Đ: "Đông",
+  ĐN: "Đông Nam",
+  N: "Nam",
+  TN: "Tây Nam",
+  T: "Tây",
+  TB: "Tây Bắc",
+};
+
+/** Hướng nhà viết đầy đủ, ví dụ "ĐN" thành "Đông Nam" */
+export const directionOf = (row: Row) => {
+  const value = text(row.feature_2);
+  return DIRECTIONS[value.toUpperCase()] ?? value;
+};
+
 // layer4 là "skip" nghĩa là hạng mục không chia căn, khi đó không lấy unit_code thay thế
 export const unitName = (row: Row) => text(row.layer4 || row.unit_code);
 

@@ -1,0 +1,76 @@
+/* Nằm trong .info của ItemDetail: nền sáng, dài quá thì cuộn riêng */
+.specs {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.specs::-webkit-scrollbar {
+  display: none;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.table :is(th, td) {
+  padding: 5px 12px;
+  text-align: left;
+}
+
+.table tr > th:first-child {
+  padding-left: 0;
+}
+
+.title {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Mỗi dòng một đường kẻ mảnh, dòng cuối không kẻ */
+.table tbody tr:not(:last-child) {
+  border-bottom: 1px solid #e3e6e8;
+}
+
+.table .column {
+  position: sticky;
+  top: 0;
+  background: #e9ecee;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Cột đầu nền đậm như bản thiết kế */
+.table .title + .column {
+  background: var(--base-dark);
+  color: #fff;
+}
+
+.table tbody th,
+.total {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table td {
+  color: var(--muted);
+}
+
+.total {
+  padding: 5px 0 0;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .table :is(th, td) {
+    padding: 8px;
+  }
+}
