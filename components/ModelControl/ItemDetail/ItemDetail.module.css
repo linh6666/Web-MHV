@@ -280,6 +280,14 @@
   line-height: 1.15;
 }
 
+/* Tên và nút bút sửa nằm cùng hàng */
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .description {
   color: var(--muted);
   font-size: 14px;

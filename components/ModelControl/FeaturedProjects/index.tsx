@@ -4,8 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Loader } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
-import { HOTSPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "../data/hotspots";
+import { HOTSPOTS, MAP_SPOTS, PERSPECTIVE_IMAGE, type Hotspot } from "../data/hotspots";
 import ItemDetail from "../ItemDetail";
+import ItemLayer from "../ItemLayer";
+import { itemGroupsOf } from "../ItemLayer/itemGroups";
 import { buildOverlay, planZoom, PlanFocus, zoomStyle, type Marker } from "../PlanPicture";
 import ProjectDetail from "../ProjectDetail";
 import { innerPoint } from "./innerPoint";
@@ -137,7 +139,23 @@ export default function FeaturedProjects({
   useEffect(() => setHovered(null), [selected]);
 
   const focusMarker = selected ? markers[selected] : undefined;
-  const focusSpot = HOTSPOTS.find(({ layer2 }) => normalize(layer2) === selected);
+  // Công trình nằm ở hai chỗ thì hiện cả hai và phóng tới điểm giữa
+  const focusSpots = MAP_SPOTS.filter(({ layer2 }) => normalize(layer2) === selected);
+  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+  const focusPoint =
+    focusSpots.length > 0
+      ? { x: middle(focusSpots.map(({ x }) => x)), y: middle(focusSpots.map(({ y }) => y)) }
+      : undefined;
+
+  // Mở công trình thì hiện từng hạng mục bên trong; bản vẽ không có mã thì hiện cả khối
+  const groups = useMemo(
+    () => (tree.projectRows ? itemGroupsOf(tree.projectRows) : []),
+    [tree.projectRows]
+  );
+  const openItem = (item: string) => {
+    if (tree.project) tree.openItem(tree.project, item);
+  };
+  const itemLayer = groups.length > 0 && <ItemLayer groups={groups} onOpen={openItem} />;
 
   const selectSpot = ({ layer2, label }: Hotspot) => {
     const key = normalize(layer2);
@@ -173,7 +191,7 @@ export default function FeaturedProjects({
             className={`${styles.picture} ${styles.plan}`}
             data-focused={selected ? true : undefined}
             data-zoomed={focusMarker ? true : undefined}
-            style={zoomStyle(focusMarker, planZoom(focusMarker))}
+            style={zoomStyle(focusMarker, planZoom(focusMarker, 70, 2.4))}
           >
             <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={selected ? "170vw" : "75vw"} />
             {overlay && (
@@ -185,8 +203,10 @@ export default function FeaturedProjects({
               />
             )}
             <PlanFocus projectKey={selected} codes={[]} />
+            {itemLayer}
             {projects?.flatMap((project, index) => {
               const { key } = project;
+              if (itemLayer && key === selected) return [];
               return (pieces[key] ?? []).map((piece, order) => (
                 <button
                   key={`${key}-${order}`}
@@ -213,13 +233,17 @@ export default function FeaturedProjects({
         ) : (
           <div
             className={`${styles.picture} ${styles.perspective}`}
-            data-zoomed={focusSpot ? true : undefined}
-            style={zoomStyle(focusSpot, 1.3)}
+            data-zoomed={focusPoint ? true : undefined}
+            style={zoomStyle(focusPoint, focusMarker ? planZoom(focusMarker, 60, 1.8) : 1.3)}
           >
-            <Image src={PERSPECTIVE_IMAGE} alt="Phối cảnh tổng thể Ciputra Hanoi" fill sizes={focusSpot ? "150vw" : "75vw"} />
-            {(focusSpot ? [focusSpot] : HOTSPOTS).map((spot) => (
+            <Image src={PERSPECTIVE_IMAGE} alt="Phối cảnh tổng thể Ciputra Hanoi" fill sizes={focusPoint ? "150vw" : "75vw"} />
+            <div className={styles.perspectiveFocus}>
+              <PlanFocus projectKey={selected} codes={[]} />
+              {itemLayer}
+            </div>
+            {(itemLayer ? [] : selected ? focusSpots : HOTSPOTS).map((spot) => (
               <button
-                key={spot.layer2}
+                key={`${spot.layer2}-${spot.x}`}
                 type="button"
                 className={shared.hotspot}
                 data-side={spot.side}
@@ -234,10 +258,21 @@ export default function FeaturedProjects({
         )}
 
         {selected && (
-          <p className={styles.legend}>
-            <i aria-hidden="true" />
-            Công trình đang chọn
-          </p>
+          <ul className={styles.legend}>
+            {itemLayer ? (
+              groups.map(({ label, color }) => (
+                <li key={label}>
+                  <i style={{ background: color }} aria-hidden="true" />
+                  {label}
+                </li>
+              ))
+            ) : (
+              <li>
+                <i aria-hidden="true" />
+                Công trình đang chọn
+              </li>
+            )}
+          </ul>
         )}
 
         <div className={styles.modes}>

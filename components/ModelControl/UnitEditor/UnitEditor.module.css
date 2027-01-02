@@ -1,3 +1,23 @@
+.pencil {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+}
+
+.pencil:is(button) {
+  color: var(--base-dark);
+}
+
+.pencil:hover {
+  background: #dfe6ea;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -85,5 +105,10 @@
 @media (max-width: 900px), (max-height: 500px) {
   .buttons > button {
     min-height: 44px;
+  }
+
+  .pencil {
+    width: 44px;
+    height: 44px;
   }
 }

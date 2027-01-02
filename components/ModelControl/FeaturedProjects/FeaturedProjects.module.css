@@ -83,6 +83,16 @@
   pointer-events: none;
 }
 
+/* Ảnh phối cảnh là ảnh mặt bằng đã cắt mép: số đo giống MapOverlay.module.css */
+.perspectiveFocus {
+  position: absolute;
+  top: -0.415%;
+  left: -8.717%;
+  width: 108.769%;
+  height: 100.192%;
+  pointer-events: none;
+}
+
 .focus :global([data-name]) {
   fill: var(--gold);
   fill-opacity: 0.25;
@@ -97,13 +107,21 @@
   bottom: 16px;
   left: 16px;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: calc(100% - 32px);
   padding: 7px 12px;
   background: #fff;
   color: var(--base-dark);
   font-size: 11px;
   font-weight: 600;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .legend i {
@@ -420,5 +438,21 @@
 
   .panel {
     margin-top: 0;
+  }
+}
+
+/* Điện thoại: chú thích sát đáy, chữ nhỏ để không che các căn */
+@media (max-width: 600px) {
+  .legend {
+    bottom: 0;
+    left: 0;
+    gap: 2px 10px;
+    max-width: 100%;
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .legend li {
+    gap: 4px;
   }
 }

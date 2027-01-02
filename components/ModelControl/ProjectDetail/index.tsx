@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { getImageProps } from "next/image";
 import { Loader } from "@mantine/core";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import { HOTSPOTS, PERSPECTIVE_IMAGE } from "../data/hotspots";
+import { MAP_SPOTS, PERSPECTIVE_IMAGE } from "../data/hotspots";
 import { countLabel, itemRows, itemsOf, normalize, rangeOf, text } from "../data/projectData";
 import type { ProjectTree } from "../data/useProjectTree";
 import list from "../FeaturedProjects/FeaturedProjects.module.css";
@@ -27,7 +27,7 @@ interface ProjectDetailProps {
 
 /** Phóng ảnh tổng thể tới đúng vị trí công trình */
 function Location({ projectKey, label, marker }: { projectKey: string; label: string; marker?: Point }) {
-  const spot = HOTSPOTS.find(({ layer2 }) => normalize(layer2) === projectKey);
+  const spot = MAP_SPOTS.find(({ layer2 }) => normalize(layer2) === projectKey);
   const point = spot ?? marker;
   if (!point) return null;
 

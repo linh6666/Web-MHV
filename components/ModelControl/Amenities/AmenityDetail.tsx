@@ -46,7 +46,7 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
     }
   }, [detail.label]);
 
-  const plan = <PlanPicture projectKey={null} codes={codes} sizes="75vw" />;
+  const plan = <PlanPicture projectKey={null} codes={codes} sizes="200vw" maxZoom={2.5} />;
   const tabs = heroTabs({
     photos: folderPhotos,
     caption: detail.label,
@@ -126,7 +126,7 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
           aria-label="Xem vị trí trên mặt bằng"
           onClick={() => view.setTab(folderPhotos.floorPlans.length > 0 ? "plan" : "floor")}
         >
-          <PlanPicture projectKey={null} codes={codes} sizes="400px" />
+          <PlanPicture projectKey={null} codes={codes} sizes="1200px" maxZoom={5} />
           <i className={styles.expand} aria-hidden="true">
             <IconArrowsDiagonal size={16} />
           </i>

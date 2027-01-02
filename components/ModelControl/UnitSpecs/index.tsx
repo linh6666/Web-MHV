@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { rangeOf, text, unitsOf, type Row } from "../data/projectData";
 import styles from "./UnitSpecs.module.css";
 
@@ -30,10 +31,12 @@ interface UnitSpecsProps {
   rows: Row[];
   /** Căn đang xem; null là xem cả hạng mục */
   unit: Row | null;
+  /** Nút cạnh tiêu đề bảng */
+  action?: ReactNode;
 }
 
 /** Tab "Thông số căn": bảng ở dải thông tin phía dưới */
-export default function UnitSpecs({ rows, unit }: UnitSpecsProps) {
+export default function UnitSpecs({ rows, unit, action }: UnitSpecsProps) {
   const shown = unit ? [unit] : rows;
   // Căn không ghi là căn góc thì tính là căn tiêu chuẩn
   const columns: [string, Row[]][] = [
@@ -47,7 +50,10 @@ export default function UnitSpecs({ rows, unit }: UnitSpecsProps) {
         <thead>
           <tr>
             <th scope="col" className={styles.title}>
-              Thông số kỹ thuật
+              <span className={styles.heading}>
+                Thông số kỹ thuật
+                {action}
+              </span>
             </th>
             {columns.map(([name]) => (
               <th key={name} scope="col" className={styles.column}>

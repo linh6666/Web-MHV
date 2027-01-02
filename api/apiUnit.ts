@@ -1,12 +1,8 @@
 import { api } from "../libray/axios";
 import { API_ROUTE } from "../const/apiRouter";
 
-/** Các trường sửa được của căn; chỉ gửi những trường có thay đổi */
-export interface UnitUpdates {
-  layer2?: string;
-  layer3?: string;
-  status_unit?: string;
-}
+/** Tên trường và giá trị mới của căn; chỉ gửi những trường có thay đổi */
+export type UnitUpdates = Record<string, string | number>;
 
 export const updateUnit = (projectId: string, leafId: string, updates: UnitUpdates) =>
   api.put(

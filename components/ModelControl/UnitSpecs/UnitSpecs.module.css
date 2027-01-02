@@ -38,6 +38,18 @@
   border-bottom: 1px solid #e3e6e8;
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Nút cạnh tiêu đề không làm hàng đầu cao thêm */
+.heading button {
+  margin-block: -7px;
+}
+
 .table .column {
   position: sticky;
   top: 0;

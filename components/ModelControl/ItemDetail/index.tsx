@@ -6,6 +6,7 @@ import PhotoHero, { usePhotoView } from "../PhotoHero";
 import { heroTabs } from "../PhotoHero/heroTabs";
 import PlanPicture from "../PlanPicture";
 import UnitEditor from "../UnitEditor";
+import PhotosButton from "../UnitEditor/PhotosButton";
 import UnitSpecs from "../UnitSpecs";
 import type { UnitUpdates } from "../../../api/apiUnit";
 import {
@@ -148,7 +149,7 @@ export default function ItemDetail({
   /** Bảng thông số thay cho số liệu và danh sách căn ở dải dưới */
   const showSpecs = view.tab === "specs" && !loading;
   const caption = unit ? `${item} · ${unitName(unit)}` : item;
-  const plan = <PlanPicture projectKey={project.key} codes={codes} sizes="75vw" />;
+  const plan = <PlanPicture projectKey={project.key} codes={codes} sizes="200vw" maxZoom={2.5} />;
   const tabs = heroTabs({
     photos: folderPhotos,
     caption,
@@ -213,16 +214,26 @@ export default function ItemDetail({
             {project.label}
             {unit && ` · ${item}`}
           </p>
-          <h2>{unit ? unitName(unit) : item}</h2>
+          <div className={styles.heading}>
+            <h2>{unit ? unitName(unit) : item}</h2>
+            {canEdit && (
+              <UnitEditor
+                kind="info"
+                projectId={projectId}
+                rows={shownRows}
+                item={item}
+                onSaved={handleSaved}
+              />
+            )}
+          </div>
           {canEdit && current && (
-            <UnitEditor
+            <PhotosButton
               key={text(current.leaf_id)}
               projectId={projectId}
               row={current}
               name={unit ? unitName(unit) : item}
               photos={photos}
-              onSaved={handleSaved}
-              onPhotosChanged={reloadPhotos}
+              onChanged={reloadPhotos}
             />
           )}
           {description && <p className={styles.description}>{description}</p>}
@@ -237,7 +248,21 @@ export default function ItemDetail({
               </button>
             </div>
           ) : showSpecs ? (
-            <UnitSpecs rows={rows ?? []} unit={unit} />
+            <UnitSpecs
+              rows={rows ?? []}
+              unit={unit}
+              action={
+                canEdit && (
+                  <UnitEditor
+                    kind="specs"
+                    projectId={projectId}
+                    rows={shownRows}
+                    item={item}
+                    onSaved={handleSaved}
+                  />
+                )
+              }
+            />
           ) : (
             <>
               {stats.length > 0 && (
@@ -293,7 +318,7 @@ export default function ItemDetail({
           aria-label="Xem vị trí trên mặt bằng"
           onClick={() => view.setTab(folderPhotos.floorPlans.length > 0 ? "plan" : "floor")}
         >
-          <PlanPicture projectKey={project.key} codes={codes} sizes="400px" />
+          <PlanPicture projectKey={project.key} codes={codes} sizes="1200px" maxZoom={5} />
           <span>Vị trí trên mô hình</span>
         </button>
       </div>
