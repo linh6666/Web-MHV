@@ -1,0 +1,36 @@
+/* Tên nằm ngay trên các ô đang tô và luôn đứng thẳng dù bản đồ xoay hướng nào.
+   --half-w, --half-h: nửa kích thước phần đang tô so với ảnh */
+.label {
+  --rise: (var(--w) * var(--half-w) * var(--s) + var(--h) * var(--half-h) * var(--c));
+  position: absolute;
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  transform: rotate(calc(0deg - var(--turn))) translate(-50%, calc(-100% - 8px - var(--rise)));
+  transform-origin: 0 0;
+  transition: transform var(--turn-time) ease;
+  pointer-events: none;
+}
+
+/* Màn hình chi tiết: nằm dưới thanh công cụ của trang */
+.tools.tools {
+  top: 76px;
+  right: 32px;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .tools.tools {
+    top: 10px;
+    right: 10px;
+  }
+
+  .label {
+    font-size: 10px;
+  }
+}

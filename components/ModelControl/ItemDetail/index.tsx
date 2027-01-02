@@ -149,7 +149,15 @@ export default function ItemDetail({
   /** Bảng thông số thay cho số liệu và danh sách căn ở dải dưới */
   const showSpecs = view.tab === "specs" && !loading;
   const caption = unit ? `${item} · ${unitName(unit)}` : item;
-  const plan = <PlanPicture projectKey={project.key} codes={codes} sizes="200vw" maxZoom={2.5} />;
+  const plan = (
+    <PlanPicture
+      projectKey={project.key}
+      codes={codes}
+      sizes="200vw"
+      maxZoom={2.5}
+      label={unit ? unitName(unit) : item}
+    />
+  );
   const tabs = heroTabs({
     photos: folderPhotos,
     caption,

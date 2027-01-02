@@ -138,10 +138,12 @@ export default function AmenityMap({ amenities, labels, onLabels }: AmenityMapPr
         ))}
       </div>
       {group && (
-        <p className={plan.legend}>
-          <i aria-hidden="true" style={{ background: group.color }} />
-          Đang sáng trên sa bàn
-        </p>
+        <ul className={plan.legend}>
+          <li>
+            <i aria-hidden="true" style={{ background: group.color }} />
+            Đang sáng trên sa bàn
+          </li>
+        </ul>
       )}
     </div>
   );

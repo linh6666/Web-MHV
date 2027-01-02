@@ -16,13 +16,32 @@
   container-type: size;
 }
 
+/* Xoay bản đồ quanh tâm khung theo la bàn (turnStyle đặt các biến) */
+.turn {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--turn));
+  transition: transform var(--turn-time) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn {
+    --turn-time: 0s !important;
+  }
+}
+
 /* Ảnh hiện trọn trong khung; khi chọn công trình thì phóng to (--zoom) và đưa
    điểm --cx, --cy của ảnh vào giữa khung */
 .picture {
   --zoom: 1;
   --cx: 0.5;
   --cy: 0.5;
-  --w: calc(min(100cqw, 100cqh * var(--ratio)) * var(--zoom));
+  --c: var(--cos, 1);
+  --s: var(--sin, 0);
+  --w: min(
+    100cqw / (var(--c) + var(--s) / var(--ratio)),
+    100cqh / (var(--s) + var(--c) / var(--ratio))
+  );
   --h: calc(var(--w) / var(--ratio));
   --left: calc(50cqw - var(--w) * var(--cx));
   --top: calc(50cqh - var(--h) * var(--cy));
@@ -31,18 +50,33 @@
   left: var(--left);
   width: var(--w);
   height: var(--h);
-  transition: top 0.5s ease, left 0.5s ease, width 0.5s ease, height 0.5s ease;
+  transition-duration: var(--turn-time, 0.5s);
+  transition-property: top, left, width, height;
 }
 
-/* Khi phóng to, ảnh luôn phủ kín khung và không để hở mép */
+/* Khi phóng to, ảnh luôn phủ kín khung và không để hở mép. --vw, --vh là vùng
+   ảnh phải phủ: bằng khung, xoay đi thì rộng ra cho kín cả bốn góc.
+   --reach: khi xoay, mục đang chọn không được cách giữa khung quá mức này, dù
+   ở sát mép ảnh thì sẽ hở một góc nền */
 .picture[data-zoomed] {
+  --vw: (100cqw * var(--c) + 100cqh * var(--s));
+  --vh: (100cqw * var(--s) + 100cqh * var(--c));
+  --reach: (20cqmin + (50cqw + 50cqh) * var(--near-north, 1));
   --w: max(
     min(100cqw, 100cqh * var(--ratio)) * var(--zoom),
-    100cqw,
-    100cqh * var(--ratio)
+    var(--vw),
+    var(--vh) * var(--ratio)
   );
-  top: clamp(100cqh - var(--h), var(--top), 0px);
-  left: clamp(100cqw - var(--w), var(--left), 0px);
+  top: clamp(
+    var(--top) - var(--reach),
+    clamp(50cqh + var(--vh) / 2 - var(--h), var(--top), 50cqh - var(--vh) / 2),
+    var(--top) + var(--reach)
+  );
+  left: clamp(
+    var(--left) - var(--reach),
+    clamp(50cqw + var(--vw) / 2 - var(--w), var(--left), 50cqw - var(--vw) / 2),
+    var(--left) + var(--reach)
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -161,6 +195,8 @@
   width: 36px;
   height: 36px;
   margin: -18px 0 0 -18px;
+  transform: rotate(calc(0deg - var(--turn, 0deg))); /* số và tên luôn đứng thẳng */
+  transition: transform var(--turn-time, 0s) ease;
   padding: 0;
   border: 0;
   background: none;
@@ -229,6 +265,11 @@
 .view .smallLabel {
   padding: 5px 8px;
   font-size: 11px;
+}
+
+/* Tắt tên trên ảnh: giữ chỗ để bật lại thì nhãn vẫn đúng vị trí */
+.card[data-unlabelled] :is([data-label], .smallLabel) {
+  visibility: hidden;
 }
 
 .modes {

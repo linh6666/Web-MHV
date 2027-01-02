@@ -9,6 +9,8 @@ import ItemDetail from "../ItemDetail";
 import ItemLayer from "../ItemLayer";
 import { itemGroupsOf } from "../ItemLayer/itemGroups";
 import { buildOverlay, planZoom, PlanFocus, zoomStyle, type Marker } from "../PlanPicture";
+import MapTools from "../MapTools";
+import { measureFlat, NO_TURN, observeTurn, turnStyle } from "../MapTools/turn";
 import ProjectDetail from "../ProjectDetail";
 import { innerPoint } from "./innerPoint";
 import { placeLabels } from "./placeLabels";
@@ -45,6 +47,9 @@ export default function FeaturedProjects({
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<"plan" | "perspective">("plan");
   const [hovered, setHovered] = useState<string | null>(null);
+  const [labelled, setLabelled] = useState(true);
+  const [overview, setOverview] = useState(false);
+  const [turn, setTurn] = useState(NO_TURN);
   /** Khung bao cả công trình, để phóng bản đồ tới */
   const [markers, setMarkers] = useState<Record<string, Marker>>({});
   /** Tâm từng mảnh; công trình nằm ở nhiều chỗ thì mỗi mảnh một số giống nhau */
@@ -87,42 +92,44 @@ export default function FeaturedProjects({
   useLayoutEffect(() => {
     const box = overlayRef.current;
     if (!box || !overlay || mode !== "plan") return;
-    const frame = box.getBoundingClientRect();
-    if (!frame.width || !frame.height) return;
+    measureFlat(box, () => {
+      const frame = box.getBoundingClientRect();
+      if (!frame.width || !frame.height) return;
 
-    const bounds: Record<string, { l: number; t: number; r: number; b: number }> = {};
-    const centers: typeof pieces = {};
-    box.querySelectorAll("[data-name]").forEach((shape) => {
-      if (shape.tagName.toLowerCase() === "g") return;
-      const key = normalize(shape.getAttribute("data-name") ?? "");
-      const rect = shape.getBoundingClientRect();
-      const old = bounds[key];
-      const point = innerPoint(shape);
-      (centers[key] ??= []).push({
-        x: ((point.x - frame.left) / frame.width) * 100,
-        y: ((point.y - frame.top) / frame.height) * 100,
+      const bounds: Record<string, { l: number; t: number; r: number; b: number }> = {};
+      const centers: typeof pieces = {};
+      box.querySelectorAll("[data-name]").forEach((shape) => {
+        if (shape.tagName.toLowerCase() === "g") return;
+        const key = normalize(shape.getAttribute("data-name") ?? "");
+        const rect = shape.getBoundingClientRect();
+        const old = bounds[key];
+        const point = innerPoint(shape);
+        (centers[key] ??= []).push({
+          x: ((point.x - frame.left) / frame.width) * 100,
+          y: ((point.y - frame.top) / frame.height) * 100,
+        });
+        bounds[key] = {
+          l: Math.min(old?.l ?? Infinity, rect.left),
+          t: Math.min(old?.t ?? Infinity, rect.top),
+          r: Math.max(old?.r ?? -Infinity, rect.right),
+          b: Math.max(old?.b ?? -Infinity, rect.bottom),
+        };
       });
-      bounds[key] = {
-        l: Math.min(old?.l ?? Infinity, rect.left),
-        t: Math.min(old?.t ?? Infinity, rect.top),
-        r: Math.max(old?.r ?? -Infinity, rect.right),
-        b: Math.max(old?.b ?? -Infinity, rect.bottom),
-      };
+      setPieces(centers);
+      setMarkers(
+        Object.fromEntries(
+          Object.entries(bounds).map(([key, { l, t, r, b }]) => [
+            key,
+            {
+              x: (((l + r) / 2 - frame.left) / frame.width) * 100,
+              y: (((t + b) / 2 - frame.top) / frame.height) * 100,
+              w: ((r - l) / frame.width) * 100,
+              h: ((b - t) / frame.height) * 100,
+            },
+          ])
+        )
+      );
     });
-    setPieces(centers);
-    setMarkers(
-      Object.fromEntries(
-        Object.entries(bounds).map(([key, { l, t, r, b }]) => [
-          key,
-          {
-            x: (((l + r) / 2 - frame.left) / frame.width) * 100,
-            y: (((t + b) / 2 - frame.top) / frame.height) * 100,
-            w: ((r - l) / frame.width) * 100,
-            h: ((b - t) / frame.height) * 100,
-          },
-        ])
-      )
-    );
   }, [overlay, mode]);
 
   // Kích thước chữ cố định nên phải xếp lại tên mỗi khi khung bản đồ đổi cỡ
@@ -133,10 +140,17 @@ export default function FeaturedProjects({
     observer.observe(frame);
     placeLabels(frame);
     document.fonts.ready.then(() => placeLabels(frame));
-    return () => observer.disconnect();
+    const stopTurn = observeTurn(frame, () => placeLabels(frame));
+    return () => {
+      observer.disconnect();
+      stopTurn();
+    };
   }, [markers, mode, itemOpen]);
 
-  useEffect(() => setHovered(null), [selected]);
+  useEffect(() => {
+    setHovered(null);
+    setOverview(false);
+  }, [selected]);
 
   const focusMarker = selected ? markers[selected] : undefined;
   // Công trình nằm ở hai chỗ thì hiện cả hai và phóng tới điểm giữa
@@ -156,6 +170,9 @@ export default function FeaturedProjects({
     if (tree.project) tree.openItem(tree.project, item);
   };
   const itemLayer = groups.length > 0 && <ItemLayer groups={groups} onOpen={openItem} />;
+
+  // Bấm "Xem toàn bộ" thì bỏ phóng nhưng vẫn giữ công trình đang chọn
+  const planTarget = overview ? undefined : focusMarker;
 
   const selectSpot = ({ layer2, label }: Hotspot) => {
     const key = normalize(layer2);
@@ -185,50 +202,52 @@ export default function FeaturedProjects({
 
   return (
     <div className={styles.view}>
-      <div className={styles.card}>
+      <div className={styles.card} data-unlabelled={(mode === "plan" && !labelled) || undefined}>
         {mode === "plan" ? (
-          <div
-            className={`${styles.picture} ${styles.plan}`}
-            data-focused={selected ? true : undefined}
-            data-zoomed={focusMarker ? true : undefined}
-            style={zoomStyle(focusMarker, planZoom(focusMarker, 70, 2.4))}
-          >
-            <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={selected ? "170vw" : "75vw"} />
-            {overlay && (
-              <div
-                ref={overlayRef}
-                className={`${styles.overlay} ${styles.shapes}`}
-                onClick={handleShapeClick}
-                dangerouslySetInnerHTML={overlay}
-              />
-            )}
-            <PlanFocus projectKey={selected} codes={[]} />
-            {itemLayer}
-            {projects?.flatMap((project, index) => {
-              const { key } = project;
-              if (itemLayer && key === selected) return [];
-              return (pieces[key] ?? []).map((piece, order) => (
-                <button
-                  key={`${key}-${order}`}
-                  type="button"
-                  className={styles.marker}
-                  data-selected={selected === key || undefined}
-                  data-active={hovered === key || selected === key || undefined}
-                  style={{ left: `${piece.x}%`, top: `${piece.y}%` }}
-                  aria-label={project.label}
-                  onMouseEnter={() => setHovered(key)}
-                  onMouseLeave={() => setHovered(null)}
-                  onClick={() => onSelect(project)}
-                >
-                  <span className={styles.number} data-number>
-                    {index + 1}
-                  </span>
-                  <span className={styles.tip} data-label>
-                    {project.label.replace(/^.* - PHÂN KHU /i, "")}
-                  </span>
-                </button>
-              ));
-            })}
+          <div className={styles.turn} data-turn style={turnStyle(turn)}>
+            <div
+              className={`${styles.picture} ${styles.plan}`}
+              data-focused={selected ? true : undefined}
+              data-zoomed={planTarget ? true : undefined}
+              style={zoomStyle(planTarget, planZoom(planTarget, 70, 2.4))}
+            >
+              <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={selected ? "170vw" : "75vw"} />
+              {overlay && (
+                <div
+                  ref={overlayRef}
+                  className={`${styles.overlay} ${styles.shapes}`}
+                  onClick={handleShapeClick}
+                  dangerouslySetInnerHTML={overlay}
+                />
+              )}
+              <PlanFocus projectKey={selected} codes={[]} />
+              {itemLayer}
+              {projects?.flatMap((project, index) => {
+                const { key } = project;
+                if (itemLayer && key === selected) return [];
+                return (pieces[key] ?? []).map((piece, order) => (
+                  <button
+                    key={`${key}-${order}`}
+                    type="button"
+                    className={styles.marker}
+                    data-selected={selected === key || undefined}
+                    data-active={hovered === key || selected === key || undefined}
+                    style={{ left: `${piece.x}%`, top: `${piece.y}%` }}
+                    aria-label={project.label}
+                    onMouseEnter={() => setHovered(key)}
+                    onMouseLeave={() => setHovered(null)}
+                    onClick={() => onSelect(project)}
+                  >
+                    <span className={styles.number} data-number>
+                      {index + 1}
+                    </span>
+                    <span className={styles.tip} data-label>
+                      {project.label.replace(/^.* - PHÂN KHU /i, "")}
+                    </span>
+                  </button>
+                ));
+              })}
+            </div>
           </div>
         ) : (
           <div
@@ -273,6 +292,19 @@ export default function FeaturedProjects({
               </li>
             )}
           </ul>
+        )}
+
+        {/* Chỉ dùng cho mặt bằng; phối cảnh luôn hiện tên và phóng tới mục đang chọn */}
+        {mode === "plan" && (
+          <MapTools
+            labelled={labelled}
+            onLabelled={setLabelled}
+            overview={overview}
+            onOverview={setOverview}
+            hasTarget={focusMarker !== undefined}
+            turn={turn}
+            onTurn={setTurn}
+          />
         )}
 
         <div className={styles.modes}>

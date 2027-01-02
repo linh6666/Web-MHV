@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { normalize } from "../data/projectData";
 import { placeLabels } from "../FeaturedProjects/placeLabels";
+import { measureFlat, observeTurn } from "../MapTools/turn";
 import { buildOverlay } from "../PlanPicture";
 import map from "../FeaturedProjects/FeaturedProjects.module.css";
 import type { ItemGroup } from "./itemGroups";
@@ -67,24 +68,26 @@ export default function ItemLayer({ groups, onOpen }: ItemLayerProps) {
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    const box = frame.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const points = new Map<ItemGroup, Point[]>();
-    frame.querySelectorAll("[data-name]:not(g)").forEach((shape) => {
-      const group = groupOf.get(normalize(shape.getAttribute("data-name") ?? ""));
-      if (!group) return;
-      const rect = shape.getBoundingClientRect();
-      const point = {
-        x: ((rect.left + rect.width / 2 - box.left) / box.width) * 100,
-        y: ((rect.top + rect.height / 2 - box.top) / box.height) * 100,
-      };
-      points.set(group, [...(points.get(group) ?? []), point]);
+    measureFlat(frame, () => {
+      const box = frame.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const points = new Map<ItemGroup, Point[]>();
+      frame.querySelectorAll("[data-name]:not(g)").forEach((shape) => {
+        const group = groupOf.get(normalize(shape.getAttribute("data-name") ?? ""));
+        if (!group) return;
+        const rect = shape.getBoundingClientRect();
+        const point = {
+          x: ((rect.left + rect.width / 2 - box.left) / box.width) * 100,
+          y: ((rect.top + rect.height / 2 - box.top) / box.height) * 100,
+        };
+        points.set(group, [...(points.get(group) ?? []), point]);
+      });
+      setLabels(
+        Array.from(points).flatMap(([group, list]) =>
+          clustersOf(list).map((cluster) => ({ ...centerOf(cluster), group }))
+        )
+      );
     });
-    setLabels(
-      Array.from(points).flatMap(([group, list]) =>
-        clustersOf(list).map((cluster) => ({ ...centerOf(cluster), group }))
-      )
-    );
   }, [markup, groupOf]);
 
   // Chữ có cỡ cố định nên khung đổi cỡ thì xếp lại cho khỏi đè nhau
@@ -93,8 +96,12 @@ export default function ItemLayer({ groups, onOpen }: ItemLayerProps) {
     if (!frame) return;
     const observer = new ResizeObserver(() => placeLabels(frame));
     observer.observe(frame);
+    const stopTurn = observeTurn(frame, () => placeLabels(frame));
     placeLabels(frame);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      stopTurn();
+    };
   }, [labels]);
 
   const handleClick = (event: React.MouseEvent) => {

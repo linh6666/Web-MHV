@@ -23,6 +23,8 @@
   width: 16px;
   height: 16px;
   margin: -8px 0 0 -8px;
+  transform: rotate(calc(0deg - var(--turn, 0deg))); /* tên luôn đứng thẳng */
+  transition: transform var(--turn-time, 0s) ease;
   padding: 0;
   border: 0;
   background: none;

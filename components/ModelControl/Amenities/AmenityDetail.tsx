@@ -46,7 +46,15 @@ export default function AmenityDetail({ projectId, amenities, group, detail }: A
     }
   }, [detail.label]);
 
-  const plan = <PlanPicture projectKey={null} codes={codes} sizes="200vw" maxZoom={2.5} />;
+  const plan = (
+    <PlanPicture
+      projectKey={null}
+      codes={codes}
+      sizes="200vw"
+      maxZoom={2.5}
+      label={detail.label}
+    />
+  );
   const tabs = heroTabs({
     photos: folderPhotos,
     caption: detail.label,

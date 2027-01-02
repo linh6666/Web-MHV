@@ -1,0 +1,168 @@
+.tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.buttons button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(29, 56, 72, 0.3);
+  border-radius: 3px;
+  background: #f7f7f5;
+  pointer-events: auto;
+  transition: background-color 0.2s;
+}
+
+.tools .buttons button {
+  color: var(--base-dark);
+}
+
+.buttons button:hover {
+  background: #dfe6ea;
+}
+
+.tools .buttons button[aria-pressed="true"] {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: var(--base-dark);
+  color: #fff;
+}
+
+.tools .buttons button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.compass {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  margin-top: 6px; /* chừa chỗ để lúc giữ to lên không đè các nút */
+  padding: 0;
+  border: 1px solid rgba(29, 56, 72, 0.3);
+  border-radius: 50%;
+  background: rgba(247, 247, 245, 0.94);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none; /* kéo la bàn thì trang không cuộn theo */
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.2s ease, background-color 0.2s;
+}
+
+.compass:hover {
+  background: #fff;
+}
+
+/* Đang giữ: to lên, nền trong hơn và hiện đủ bốn hướng */
+.compass[data-held] {
+  background: rgba(247, 247, 245, 0.82);
+  cursor: grabbing;
+  transform: scale(1.55);
+}
+
+.dial {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--needle));
+  transition: transform var(--turn-time) ease;
+}
+
+.compass svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 24px;
+  margin: -12px 0 0 -5px;
+}
+
+/* Các chữ B, Đ, N, T đi theo kim nhưng luôn đứng thẳng */
+.compass b {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  color: #b53422;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translate(-50%, -50%) rotate(calc(0deg - var(--needle)));
+  transition: transform var(--turn-time) ease, opacity 0.2s, font-size 0.2s;
+}
+
+.compass b:not(:first-of-type) {
+  color: var(--base-dark);
+  opacity: 0;
+}
+
+.compass b:nth-of-type(2) {
+  top: 50%;
+  left: 86%;
+}
+
+.compass b:nth-of-type(3) {
+  top: 86%;
+}
+
+.compass b:nth-of-type(4) {
+  top: 50%;
+  left: 14%;
+}
+
+.compass[data-held] b {
+  font-size: 7px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass,
+  .dial,
+  .compass b {
+    transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .tools {
+    top: 10px;
+    right: 10px;
+  }
+
+  /* Giữ đủ to để dễ chạm */
+  .buttons button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .compass {
+    width: 40px;
+    height: 40px;
+  }
+
+  .compass[data-held] {
+    transform: scale(1.45);
+  }
+
+  .compass svg {
+    height: 20px;
+    margin-top: -10px;
+  }
+
+  .compass b {
+    font-size: 8px;
+  }
+}

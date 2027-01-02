@@ -5,7 +5,10 @@ import Image from "next/image";
 import { mapSvg } from "../Data";
 import { MAP_SPOTS } from "../data/hotspots";
 import { normalize } from "../data/projectData";
+import MapTools from "../MapTools";
+import { measureFlat, NO_TURN, turnStyle } from "../MapTools/turn";
 import styles from "../FeaturedProjects/FeaturedProjects.module.css";
+import own from "./PlanPicture.module.css";
 
 /** Tâm và kích thước của công trình trên mặt bằng, tính theo % */
 export interface Marker {
@@ -132,21 +135,28 @@ interface PlanPictureProps {
   sizes: string;
   /** Phóng tới phần đang tô, nhiều nhất bấy nhiêu lần để ảnh không vỡ */
   maxZoom: number;
+  /** Tên mục đang tô; có thì hiện tên trên ảnh và các nút bản đồ */
+  label?: string;
 }
 
 /** Mặt bằng chỉ để xem; phần tử cha phải có container-type: size */
-export default function PlanPicture({ projectKey, codes, sizes, maxZoom }: PlanPictureProps) {
+export default function PlanPicture({ projectKey, codes, sizes, maxZoom, label }: PlanPictureProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [marker, setMarker] = useState<Marker>();
+  const [labelled, setLabelled] = useState(true);
+  const [overview, setOverview] = useState(false);
+  const [turn, setTurn] = useState(NO_TURN);
   const codeList = codes.join("|");
+  const target = overview ? undefined : marker;
 
   // Đo theo % nên mỗi lần đổi mục chỉ cần đo một lần; khung đang ẩn thì đợi tới khi hiện
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
     setMarker(undefined);
+    setOverview(false);
     const observer = new ResizeObserver(() => {
-      const next = measure(frame);
+      const next = measureFlat(frame, () => measure(frame));
       if (!next) return;
       setMarker(next);
       observer.disconnect();
@@ -156,14 +166,45 @@ export default function PlanPicture({ projectKey, codes, sizes, maxZoom }: PlanP
   }, [projectKey, codeList]);
 
   return (
-    <div
-      ref={frameRef}
-      className={`${styles.picture} ${styles.plan}`}
-      data-zoomed={marker ? true : undefined}
-      style={zoomStyle(marker, planZoom(marker, 60, maxZoom))}
-    >
-      <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={sizes} />
-      <PlanFocus projectKey={projectKey} codes={codes} />
-    </div>
+    <>
+      <div className={styles.turn} data-turn style={turnStyle(turn)}>
+        <div
+          ref={frameRef}
+          className={`${styles.picture} ${styles.plan}`}
+          data-zoomed={target ? true : undefined}
+          style={zoomStyle(target, planZoom(target, 60, maxZoom))}
+        >
+          <Image src="/HOME_BG.jpg" alt="Mặt bằng tổng thể Ciputra Hanoi" fill sizes={sizes} />
+          <PlanFocus projectKey={projectKey} codes={codes} />
+          {label && labelled && marker && (
+            <span
+              className={own.label}
+              style={
+                {
+                  left: `${marker.x}%`,
+                  top: `${marker.y}%`,
+                  "--half-w": marker.w / 200,
+                  "--half-h": marker.h / 200,
+                } as CSSProperties
+              }
+            >
+              {label}
+            </span>
+          )}
+        </div>
+      </div>
+      {label && (
+        <MapTools
+          className={own.tools}
+          labelled={labelled}
+          onLabelled={setLabelled}
+          overview={overview}
+          onOverview={setOverview}
+          hasTarget={marker !== undefined}
+          turn={turn}
+          onTurn={setTurn}
+        />
+      )}
+    </>
   );
 }
